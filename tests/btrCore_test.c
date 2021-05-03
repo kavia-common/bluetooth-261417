@@ -17,6 +17,9 @@
  * limitations under the License.
 */
 /*BT.c file*/
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -30,6 +33,7 @@
 
 /* Ext lib Headers */
 #include <glib.h>
+#include "safec_lib.h"
 
 /* Interface lib Headers */
 #include "btrCore.h"            //basic RDK BT functions
@@ -530,7 +534,7 @@ main (
 
     appDataStruct stAppData;
 
-    memset(&stAppData, 0, sizeof(stAppData));
+    MEMSET_S(&stAppData, sizeof(stAppData), 0, sizeof(stAppData));
 
     snprintf(default_path, sizeof(default_path), "/org/bluez/agent_%d", getpid());
 
@@ -1037,7 +1041,7 @@ main (
                    } else
                    if (propSelection == 6) {
                       char val[15][64]; int i=0;
-                      memset (val, 0, sizeof(val));
+                      MEMSET_S(val, sizeof(val), 0, sizeof(val));
                       BTRCore_GetLEProperty(lhBTRCore, devnum, leUuidString, propSelection, (void*)&val);
                       fprintf(stderr, "\n\tResult :\n");
                       for (; i < 15 && val[i][0]; i++) {

@@ -20,6 +20,9 @@
  * btrCore_dbus_bluez5.c
  * Implementation of DBus layer abstraction for BT functionality (BlueZ 5.37)
  */
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 /* System Headers */
 #include <stdio.h>
@@ -35,6 +38,7 @@
 
 /* Interface lib Headers */
 #include "btrCore_logger.h"
+#include "safec_lib.h"
 
 /* Local Headers */
 #include "btrCore_bt_ifce.h"
@@ -576,7 +580,7 @@ btrCore_BTGetDefaultAdapterPath (
                                         dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
                                         if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
                                             dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                            memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+                                            MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
                                             strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
                                             ++b;
                                         }
@@ -775,7 +779,7 @@ btrCore_BTAgentRequestConfirmation (
     stBtIfceHdl*    pstlhBtIfce = (stBtIfceHdl*)apvUserData;
 
 
-    memset(&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
 
 
     if (!dbus_message_get_args(apDBusMsg, NULL, DBUS_TYPE_OBJECT_PATH, &lpcPath, DBUS_TYPE_UINT32, &ui32PassCode, DBUS_TYPE_INVALID)) {
@@ -837,7 +841,7 @@ btrCore_BTAgentDisplayPinCodePassKey (
     stBTDeviceInfo  lstBTDeviceInfo;
     stBtIfceHdl*    pstlhBtIfce = (stBtIfceHdl*)apvUserData;
 
-    memset(&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
 
     if (abPinCode == TRUE) {
         if (!dbus_message_get_args(apDBusMsg, NULL, DBUS_TYPE_OBJECT_PATH, &lpcPath, DBUS_TYPE_STRING, &pinCode, DBUS_TYPE_INVALID)) {
@@ -891,7 +895,7 @@ btrCore_BTAgentAuthorize (
     stBtIfceHdl*    pstlhBtIfce = (stBtIfceHdl*)apvUserData;
     
 
-    memset(&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
 
 
     if (!dbus_message_get_args(apDBusMsg, NULL, DBUS_TYPE_OBJECT_PATH, &lpcPath, DBUS_TYPE_STRING, &uuid, DBUS_TYPE_INVALID)) {
@@ -928,7 +932,7 @@ btrCore_BTAgentAuthorize (
     else {
         BTRCORELOG_INFO ("Authorizing request for %s\n", lpcPath);
         if (enBTDevAudioSource == lenBTDevType && yesNo) {
-            strcpy(lstBTDeviceInfo.pcDeviceCurrState,"connected");
+            STRCPY_S(lstBTDeviceInfo.pcDeviceCurrState,sizeof(lstBTDeviceInfo.pcDeviceCurrState),"connected");
 
             if (pstlhBtIfce->fpcBDevStatusUpdate) {
                 pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, enBTDevStPropChanged, &lstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData);
@@ -1445,8 +1449,8 @@ btrCore_BTParseDevice (
 
                                 if(service_data && len) {
                                     if(len <= BT_MAX_SERVICE_DATA_LEN) {
-	                                apstBTDeviceInfo->saServices[count].len = len;
-	                                memcpy(apstBTDeviceInfo->saServices[count].pcData, service_data, len);
+                                        apstBTDeviceInfo->saServices[count].len = len;
+                                        MEMCPY_S(apstBTDeviceInfo->saServices[count].pcData,sizeof(apstBTDeviceInfo->saServices[count].pcData), service_data, len);
                                     }
                                     else {
                                         BTRCORELOG_ERROR ("Failed to populate the ServiceData since the ServiceData length [%d] is more than BT_MAX_SERVICE_DATA_LEN [%d].\n", len, BT_MAX_SERVICE_DATA_LEN);
@@ -2723,7 +2727,7 @@ btrCore_BTLEGattOps (
                         if (DBUS_TYPE_OBJECT_PATH == dbus_message_iter_get_arg_type(&variantArray)) {
                             char *path;
                             dbus_message_iter_get_basic(&variantArray, &path);
-                            strcpy(objectPath, path);
+                            STRCPY_S(objectPath, sizeof(objectPath), path);
                             BTRCORELOG_DEBUG("object path is %s\n", objectPath);
                         }
                     }
@@ -2768,7 +2772,7 @@ btrCore_BTLEGattOps (
                         if (DBUS_TYPE_OBJECT_PATH == dbus_message_iter_get_arg_type(&variantArray)) {
                             char *path;
                             dbus_message_iter_get_basic(&variantArray, &path);
-                            strcpy(objectPath, path);
+                            STRCPY_S(objectPath,sizeof(objectPath), path);
                             BTRCORELOG_DEBUG("object path is %s\n", objectPath);
                         }
                     }
@@ -3002,19 +3006,19 @@ BtrCore_BTInitGetConnection (
 
     pstlhBtIfce->ui32IsAdapterDiscovering       = 0;
 
-    memset(pstlhBtIfce->pcBTVersion,        '\0', sizeof(char) * BT_MAX_STR_LEN);
-    memset(pstlhBtIfce->pcDeviceCurrState,  '\0', sizeof(char) * BT_MAX_STR_LEN);
-    memset(pstlhBtIfce->pcLeDeviceCurrState,'\0', sizeof(char) * BT_MAX_STR_LEN);
-    memset(pstlhBtIfce->pcLeDeviceAddress,  '\0', sizeof(char) * BT_MAX_STR_LEN);
-    memset(pstlhBtIfce->pcMediaCurrState,   '\0', sizeof(char) * BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->pcBTVersion, sizeof(char) * BT_MAX_STR_LEN, '\0', sizeof(char) * BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->pcDeviceCurrState, sizeof(char) * BT_MAX_STR_LEN, '\0', sizeof(char) * BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->pcLeDeviceCurrState, sizeof(char) * BT_MAX_STR_LEN, '\0', sizeof(char) * BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->pcLeDeviceAddress, sizeof(char) * BT_MAX_STR_LEN, '\0', sizeof(char) * BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->pcMediaCurrState, sizeof(char) * BT_MAX_STR_LEN, '\0', sizeof(char) * BT_MAX_STR_LEN);
 
-    memset(&pstlhBtIfce->lstBTAdapterInfo, 0, sizeof(stBTAdapterInfo));
-    memset(&pstlhBtIfce->lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
-    memset(&pstlhBtIfce->lstBTMediaInfo, 0, sizeof(stBTMediaInfo));
+    MEMSET_S(&pstlhBtIfce->lstBTAdapterInfo, sizeof(stBTAdapterInfo), 0, sizeof(stBTAdapterInfo));
+    MEMSET_S(&pstlhBtIfce->lstBTDeviceInfo,  sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&pstlhBtIfce->lstBTMediaInfo,  sizeof(stBTMediaInfo), 0, sizeof(stBTMediaInfo));
 
-    memset(&pstlhBtIfce->stBTLeGatt, 0, sizeof(stBTLeGattInfo));
-    memset(&pstlhBtIfce->stBTLeCustAdvt, 0, sizeof(stBTLeCustomAdv));
-    memset(pstlhBtIfce->pcBTAdapterGattSrvEpPath, '\0', sizeof(char) * BT_MAX_DEV_PATH_LEN);
+    MEMSET_S(&pstlhBtIfce->stBTLeGatt, sizeof(stBTLeGattInfo), 0, sizeof(stBTLeGattInfo));
+    MEMSET_S(&pstlhBtIfce->stBTLeCustAdvt, sizeof(stBTLeCustomAdv), 0, sizeof(stBTLeCustomAdv));
+    MEMSET_S(pstlhBtIfce->pcBTAdapterGattSrvEpPath, sizeof(char) * BT_MAX_DEV_PATH_LEN, '\0', sizeof(char) * BT_MAX_DEV_PATH_LEN);
 
     strncpy(pstlhBtIfce->pcDeviceCurrState,   "disconnected", BT_MAX_STR_LEN - 1);
     strncpy(pstlhBtIfce->pcLeDeviceCurrState, "disconnected", BT_MAX_STR_LEN - 1);
@@ -3335,8 +3339,8 @@ BtrCore_BTUnregisterAgent (
         int             isPairable = 1;
         lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
         if (BtrCore_BTSetProp(apstBtIfceHdl, apBtAdapter, enBTAdapter, lunBtOpAdapProp, &isPairable)) {
-	    BTRCORELOG_ERROR ("Set Adapter Property enBTAdPropPairable - FAILED\n");
-	    return -1;
+            BTRCORELOG_ERROR ("Set Adapter Property enBTAdPropPairable - FAILED\n");
+            return -1;
         }
     }
 
@@ -3381,10 +3385,10 @@ BtrCore_BTGetAdapterList (
 
 
     for (index = 0; index < BT_MAX_NUM_ADAPTERS; index++)
-        memset (&paths[index], '\0',  BT_MAX_DEV_PATH_LEN);
+        MEMSET_S(&paths[index], BT_MAX_DEV_PATH_LEN, '\0',  BT_MAX_DEV_PATH_LEN);
 
-    memset(objectPath, '\0', BT_MAX_DEV_PATH_LEN);
-    memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+    MEMSET_S(objectPath, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
+    MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
 
 
     if (dbus_message_iter_init(lpDBusReply, &rootIter) &&               //point iterator to lpDBusReply message
@@ -3455,7 +3459,7 @@ BtrCore_BTGetAdapterList (
                                         dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
                                         if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
                                             dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                            memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+                                            MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN,  '\0', BT_MAX_DEV_PATH_LEN);
                                             strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
                                             ++b;
                                         }
@@ -4681,7 +4685,7 @@ BtrCore_BTGetPairedDeviceInfo (
     }
 
     for ( i = 0; i < BT_MAX_NUM_DEVICE; i++) {
-        memset(&paths[i][0], '\0', BT_MAX_DEV_PATH_LEN);
+        MEMSET_S(&paths[i][0], BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
     }
 
     if (dbus_message_iter_init(lpDBusReply, &rootIter) &&               //point iterator to lpDBusReply message
@@ -4742,7 +4746,7 @@ BtrCore_BTGetPairedDeviceInfo (
                                         dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
                                         if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
                                             dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                            memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+                                            MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
                                             strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
                                             ++b;
                                         }
@@ -4793,7 +4797,7 @@ BtrCore_BTGetPairedDeviceInfo (
 
     /* Update the paths of these devices */
     for ( i = 0; i < num; i++) {
-        memset(&pPairedDeviceInfo->devicePath[i][0], '\0', BT_MAX_DEV_PATH_LEN);
+        MEMSET_S(&pPairedDeviceInfo->devicePath[i][0], BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
         strncpy(&pPairedDeviceInfo->devicePath[i][0], &paths[i][0], (strlen(&paths[i][0]) < BT_MAX_DEV_PATH_LEN) ? strlen(&paths[i][0]) : BT_MAX_DEV_PATH_LEN - 1);
     }
 
@@ -4829,14 +4833,14 @@ BtrCore_BTGetPairedDeviceInfo (
             if (lpDBusReply != NULL) {
                 stBTDeviceInfo  apstBTDeviceInfo;
 
-                memset (&apstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+                MEMSET_S(&apstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
                 if (0 != btrCore_BTParseDevice(lpDBusReply, &apstBTDeviceInfo)) {
                     BTRCORELOG_ERROR ("Parsing the device %s failed..\n", pPairedDeviceInfo->devicePath[i]);
                     dbus_message_unref(lpDBusReply);
                     return -1;
                 }
                 else {
-                    memcpy (&pPairedDeviceInfo->deviceInfo[i], &apstBTDeviceInfo, sizeof(stBTDeviceInfo));
+                    MEMCPY_S(&pPairedDeviceInfo->deviceInfo[i],sizeof(pPairedDeviceInfo->deviceInfo[0]), &apstBTDeviceInfo, sizeof(stBTDeviceInfo));
                 }
 
                 dbus_message_unref(lpDBusReply);
@@ -5006,7 +5010,7 @@ BtrCore_BTFindServiceSupported (
 
             // BTRCORELOG_ERROR ("Services: %s\n",value);
             if (apcDataString != NULL) {
-                strcpy(apcDataString, value);
+                STRCPY_S(apcDataString, sizeof(apcDataString), value); //TO DO: since size of destination varies
             }
 
             // lets strstr to see if "uuid value="<UUID>" is there
@@ -5062,14 +5066,14 @@ BtrCore_BTPerformAdapterOp (
 
     switch (aenBTAdpOp) {
         case enBTAdpOpFindPairedDev:
-        strcpy(deviceOpString, "FindDevice");
+        STRCPY_S(deviceOpString,sizeof(deviceOpString), "FindDevice");
         break;
         case enBTAdpOpCreatePairedDev:
         case enBTAdpOpCreatePairedDevASync:
-        strcpy(deviceOpString, "Pair");
+        STRCPY_S(deviceOpString,sizeof(deviceOpString), "Pair");
         break;
         case enBTAdpOpRemovePairedDev:
-        strcpy(deviceOpString, "RemoveDevice");
+        STRCPY_S(deviceOpString,sizeof(deviceOpString), "RemoveDevice");
         break;
         case enBTAdpOpUnknown:
         default:
@@ -5144,7 +5148,7 @@ BtrCore_BTPerformAdapterOp (
                                             dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
                                             if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
                                                 dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                                memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+                                                MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
                                                 strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
 
                                                 if (strcmp(apcDevPath, objectData) == 0) {
@@ -5278,11 +5282,11 @@ BtrCore_BTPerformAdapterOp (
                                             dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
                                             if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
                                                 dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                                memset(objectData, '\0', BT_MAX_DEV_PATH_LEN);
+                                                MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
                                                 strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
                                                 if (strcmp(apcDevPath, objectData) == 0) {
                                                     ++b;
-                                                    strcpy(deviceObjectPath,adapter_path);
+                                                    STRCPY_S(deviceObjectPath,sizeof(deviceObjectPath),adapter_path);
                                                     adapterFound = TRUE;
                                                     break;
                                                 }
@@ -5504,8 +5508,8 @@ BtrCore_BTEnableEnhancedRetransmissionMode (
         return -1;
 
 
-    memset(lcpBtErtmIp, '\0', BT_MAX_STR_LEN/2);
-    memset(lcpBtErtmOp, '\0', BT_MAX_STR_LEN);
+    MEMSET_S(lcpBtErtmIp, BT_MAX_STR_LEN/2, '\0', BT_MAX_STR_LEN/2);
+    MEMSET_S(lcpBtErtmOp, BT_MAX_STR_LEN, '\0', BT_MAX_STR_LEN);
 
     snprintf(lcpBtErtmIp, BT_MAX_STR_LEN/2, "echo 0 > /sys/module/bluetooth/parameters/disable_ertm");
     BTRCORELOG_INFO ("lcpBtErtmIp: %s\n", lcpBtErtmIp);
@@ -5554,8 +5558,8 @@ BtrCore_BTDisableEnhancedRetransmissionMode (
         return -1;
 
 
-    memset(lcpBtErtmIp, '\0', BT_MAX_STR_LEN/2);
-    memset(lcpBtErtmOp, '\0', BT_MAX_STR_LEN);
+    MEMSET_S(lcpBtErtmIp, BT_MAX_STR_LEN/2, '\0', BT_MAX_STR_LEN/2);
+    MEMSET_S(lcpBtErtmOp, BT_MAX_STR_LEN, '\0', BT_MAX_STR_LEN);
 
     snprintf(lcpBtErtmIp, BT_MAX_STR_LEN/2, "echo 1 > /sys/module/bluetooth/parameters/disable_ertm");
     BTRCORELOG_INFO ("lcpBtErtmIp: %s\n", lcpBtErtmIp);
@@ -6106,31 +6110,31 @@ BtrCore_BTDevMediaControl (
 
     switch (aenBTMediaOper) {
     case enBTMediaCtrlPlay:
-        strcpy(mediaOper, "Play");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Play");
         break;
     case enBTMediaCtrlPause:
-        strcpy(mediaOper, "Pause");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Pause");
         break;
     case enBTMediaCtrlStop:
-        strcpy(mediaOper, "Stop");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Stop");
         break;
     case enBTMediaCtrlNext:
-        strcpy(mediaOper, "Next");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Next");
         break;
     case enBTMediaCtrlPrevious:
-        strcpy(mediaOper, "Previous");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Previous");
         break;
     case enBTMediaCtrlFastForward:
-        strcpy(mediaOper, "FastForward");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "FastForward");
         break;
     case enBTMediaCtrlRewind:
-        strcpy(mediaOper, "Rewind");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Rewind");
         break;
     case enBTMediaCtrlVolumeUp:
-        strcpy(mediaOper, "VolumeUp");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "VolumeUp");
         break;
     case enBTMediaCtrlVolumeDown:
-        strcpy(mediaOper, "VolumeDown");
+        STRCPY_S(mediaOper,sizeof(mediaOper), "VolumeDown");
         break;
     case enBTMediaCtrlEqlzrOff:
         mediaProp = "Equalizer";
@@ -6725,7 +6729,7 @@ BtrCore_BTRegisterLeAdvertisement (
     pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
     BTRCORELOG_INFO("Registering advertisement\n");
    
-    memset(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, '\0', BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, BT_MAX_STR_LEN, '\0', BT_MAX_STR_LEN);
     strncpy(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, apBtAdapter, strlen(apBtAdapter));
     strncat(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, BT_LE_GATT_SERVER_ADVERTISEMENT, (sizeof(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath) - strlen(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath) -1));
 
@@ -6814,7 +6818,7 @@ BtrCore_BTRegisterLeGatt (
             current_pos = strchr(current_pos, ':');
         }
 
-        memset(pstlhBtIfce->pcBTAdapterGattSrvEpPath, '\0', sizeof(char) * BT_MAX_DEV_PATH_LEN);
+        MEMSET_S(pstlhBtIfce->pcBTAdapterGattSrvEpPath, sizeof(char) * BT_MAX_DEV_PATH_LEN, '\0', sizeof(char) * BT_MAX_DEV_PATH_LEN);
         //CID:156558-Copy into fixed size buffer
         strncpy(pstlhBtIfce->pcBTAdapterGattSrvEpPath, pstlhBtIfce->pcBTDAdapterPath, (strlen(pstlhBtIfce->pcBTDAdapterPath) < BT_MAX_DEV_PATH_LEN) ? strlen(pstlhBtIfce->pcBTDAdapterPath) : BT_MAX_DEV_PATH_LEN-1); 
         strncat(pstlhBtIfce->pcBTAdapterGattSrvEpPath, "/dev_", (sizeof(pstlhBtIfce->pcBTAdapterGattSrvEpPath) - strlen(pstlhBtIfce->pcBTAdapterGattSrvEpPath) -1));
@@ -6985,7 +6989,7 @@ BtrCore_BTUnRegisterLeGatt (
 
     btrCore_BTUnRegisterGattService((void*)pstlhBtIfce, NULL);
 
-    memset(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, '\0', BT_MAX_STR_LEN);
+    MEMSET_S(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, BT_MAX_STR_LEN, '\0', BT_MAX_STR_LEN);
 
     return 0;
 }
@@ -7024,16 +7028,16 @@ BtrCore_BTPerformLeGattOp (
 
     switch (aenBTLeGattOp) {
     case enBTLeGattOpReadValue:
-        strcpy(lcBtGattOpString, "ReadValue");
+        STRCPY_S(lcBtGattOpString,sizeof(lcBtGattOpString), "ReadValue");
         break;
     case enBTLeGattOpWriteValue:
-        strcpy(lcBtGattOpString, "WriteValue");
+        STRCPY_S(lcBtGattOpString,sizeof(lcBtGattOpString), "WriteValue");
         break;
     case enBTLeGattOpStartNotify:
-        strcpy(lcBtGattOpString, "StartNotify");
+        STRCPY_S(lcBtGattOpString,sizeof(lcBtGattOpString), "StartNotify");
         break;
     case enBTLeGattOpStopNotify:
-        strcpy(lcBtGattOpString, "StopNotify");
+        STRCPY_S(lcBtGattOpString,sizeof(lcBtGattOpString), "StopNotify");
         break;
     case enBTLeGattOpUnknown:
     default:
@@ -7064,7 +7068,7 @@ BtrCore_BTPerformLeGattOp (
         unsigned char u8val    = 0;
         unsigned char *laptr   = (unsigned char*)apLeGatOparg2;
 
-        memset (lpcLeWriteByteData, 0, BT_MAX_STR_LEN);
+        MEMSET_S(lpcLeWriteByteData, BT_MAX_STR_LEN, 0, BT_MAX_STR_LEN);
 
         while (*laptr) {
             // Below logic is to map literals in a string to Hex values. Ex: hexOf_a = 'a' - 87 | hexOf_B = 'B' - 55 | hexOf_0 = '0' - 48
@@ -7197,7 +7201,7 @@ BtrCore_BTPerformLeGattOp (
        unsigned short u16idx = 0;
        char ch = '\0';
 
-       memset (byteValue, 0, sizeof(byteValue));
+       MEMSET_S(byteValue, sizeof(byteValue), 0, sizeof(byteValue));
 
        dbus_message_iter_recurse(&arg_i, &element_i);
 
@@ -7503,9 +7507,9 @@ btrCore_BTDBusConnectionFilterCb (
     pstBTDeviceInfo  = &pstlhBtIfce->lstBTDeviceInfo;
     pstBTMediaInfo   = &pstlhBtIfce->lstBTMediaInfo;
 
-    memset(pstBTAdapterInfo, 0, sizeof(stBTAdapterInfo));
-    memset(pstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
-    memset(pstBTMediaInfo, 0, sizeof(stBTMediaInfo));
+    MEMSET_S(pstBTAdapterInfo, sizeof(stBTAdapterInfo), 0, sizeof(stBTAdapterInfo));
+    MEMSET_S(pstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(pstBTMediaInfo, sizeof(stBTMediaInfo), 0, sizeof(stBTMediaInfo));
     pstBTDeviceInfo->i32RSSI = INT_MIN;
 
     li32MessageType = dbus_message_get_type(apDBusMsg);
@@ -7936,7 +7940,7 @@ btrCore_BTDBusConnectionFilterCb (
                     switch (lenBTMedTransProp) {
                     case enBTMedTPropState:
                         if ((!strcmp(pstlhBtIfce->pcMediaCurrState, "none")) && (!strcmp(pcState, "pending"))) {
-                            strcpy(pstlhBtIfce->pcMediaCurrState, pcState);
+                            STRCPY_S(pstlhBtIfce->pcMediaCurrState,sizeof(pstlhBtIfce->pcMediaCurrState), pcState);
 
                             if (!i32OpRet && pstBTDeviceInfo->bConnected) {
                                 const char* value = "playing";
@@ -8011,7 +8015,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     }
                                 }
                                 else {
-                                    strncpy(pstlhBtIfce->pcMediaCurrState, pcState, strlen(pcState));
+                                    STRCPY_S(pstlhBtIfce->pcMediaCurrState, sizeof(pstlhBtIfce->pcMediaCurrState), pcState);
                                 }
                             }
                         }
@@ -8087,7 +8091,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     dbus_message_iter_get_basic(&lDBusMsgIterVal, &lpcPath);
       
                                     mediaStatusUpdate.aunBtOpIfceProp.enBtMediaPlayerProp = enBTMedControlPropPath;
-                                    memset (mediaStatusUpdate.m_mediaPlayerPath, 0, BT_MAX_STR_LEN);
+                                    MEMSET_S(mediaStatusUpdate.m_mediaPlayerPath, BT_MAX_STR_LEN, 0, BT_MAX_STR_LEN);
                                     strncpy(mediaStatusUpdate.m_mediaPlayerPath, lpcPath, BT_MAX_STR_LEN - 1);
                                 }
                             }
@@ -8131,7 +8135,7 @@ btrCore_BTDBusConnectionFilterCb (
                         lenBTDevType  = btrCore_BTMapDevClasstoDevType(pstBTDeviceInfo->ui32Class);
                         apcDevAddr    = pstBTDeviceInfo->pcAddress;
                     }
-                    memset (&mediaStatusUpdate, 0, sizeof(stBTMediaStatusUpdate));
+                    MEMSET_S(&mediaStatusUpdate, sizeof(stBTMediaStatusUpdate), 0, sizeof(stBTMediaStatusUpdate));
 
                     {
                         DBusMessageIter lDBusMsgIterDict, lDBusMsgIter1, lDBusMsgIterVal;
@@ -8239,11 +8243,11 @@ btrCore_BTDBusConnectionFilterCb (
                                 }
                                 else if (!strncmp(str, "Track",      strlen("Track"))) {
                                     stBTMediaTrackInfo mediaTrackInfo;
-                                    memset (&mediaTrackInfo, 0, sizeof(stBTMediaTrackInfo));
+                                    MEMSET_S(&mediaTrackInfo, sizeof(stBTMediaTrackInfo), 0, sizeof(stBTMediaTrackInfo));
 
                                     if (!BtrCore_BTGetTrackInformation (pstlhBtIfce, apcMediaPlayerIface, &mediaTrackInfo)) {
                                         mediaStatusUpdate.aunBtOpIfceProp.enBtMediaPlayerProp = enBTMedPlayerPropTrack;
-                                        memcpy(&mediaStatusUpdate.m_mediaTrackInfo, &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
+                                        MEMCPY_S(&mediaStatusUpdate.m_mediaTrackInfo,sizeof(mediaStatusUpdate.m_mediaTrackInfo), &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
                                     }
                                 }
                                 else if (!strncmp(str, "Browsable",  strlen("Browsable"))) {
@@ -8384,8 +8388,8 @@ btrCore_BTDBusConnectionFilterCb (
                                 else if (!strncmp(str, "Metadata", strlen("Metadata"))) {
                                     char mediaPlayerIface[BT_MAX_STR_LEN];
                                     stBTMediaTrackInfo mediaTrackInfo;
-                                    memset (mediaPlayerIface, 0, BT_MAX_STR_LEN);
-                                    memset (&mediaTrackInfo, 0, sizeof(stBTMediaTrackInfo));
+                                    MEMSET_S(mediaPlayerIface, BT_MAX_STR_LEN, 0, BT_MAX_STR_LEN);
+                                    MEMSET_S(&mediaTrackInfo, sizeof(stBTMediaTrackInfo), 0, sizeof(stBTMediaTrackInfo));
 
 #if 1
                                     /* Eliminate querying for TrackInfo, rather read it from the incoming DBusMsg */
@@ -8409,7 +8413,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     mediaStatusUpdate.aunBtOpIfceProp.enBtMediaPlayerProp  = enBTMedPlayerPropTrack;
 
                                     if (!BtrCore_BTGetTrackInformation (pstlhBtIfce, mediaPlayerIface, &mediaTrackInfo)) {
-                                        memcpy(&mediaStatusUpdate.m_mediaTrackInfo, &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
+                                        MEMCPY_S(&mediaStatusUpdate.m_mediaTrackInfo,sizeof(mediaStatusUpdate.m_mediaTrackInfo), &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
                                     }
                                     else {
                                         BTRCORELOG_ERROR ("FAILED BtrCore_BTGetTrackInformation !!!!\n");
@@ -8590,8 +8594,8 @@ btrCore_BTDBusConnectionFilterCb (
                                     if (lpcDBusIface && pstlhBtIfce->fpcBTMediaPlayerPath) {
                                         if (pstlhBtIfce->fpcBTMediaPlayerPath(lpcDBusIface, pstlhBtIfce->pcBMediaPlayerPathUserData)) {
                                            BTRCORELOG_ERROR ("Media Player Path callBack Failed!!!\n");
-                                        } 
-                                    }   
+                                        }
+                                    }
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_ITEM_PATH)) {
                                     BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_ITEM_PATH);
@@ -8611,7 +8615,7 @@ btrCore_BTDBusConnectionFilterCb (
 
                                     if (strstr(lpcDBusIface, "NowPlaying")) {
                                         stBTMediaBrowserUpdate mediaBrowserUpdate;
-                                        memset (&mediaBrowserUpdate, 0, sizeof(stBTMediaBrowserUpdate)); //CID:163772 - Uninitialized scalar variable
+                                        MEMSET_S(&mediaBrowserUpdate, sizeof(stBTMediaBrowserUpdate), 0, sizeof(stBTMediaBrowserUpdate)); //CID:163772 - Uninitialized scalar variable
                                         BTRCORELOG_INFO ("MediaItem InterfacesAdded : %s\n", strstr(lpcDBusIface, "/NowPlaying"));
 
                                         if (strstr(lpcDBusIface, "item")) {
@@ -8627,7 +8631,7 @@ btrCore_BTDBusConnectionFilterCb (
                                                 strncpy(apcMediaIfce, lpcDBusIface, ui32MediaIfceLen);
                                             }
 
-                                            memset (&mediaTrackInfo, 0, sizeof(stBTMediaTrackInfo));
+                                            MEMSET_S(&mediaTrackInfo, sizeof(stBTMediaTrackInfo), 0, sizeof(stBTMediaTrackInfo));
 
                                             i32OpRet = btrCore_BTGetMediaIfceProperty (apDBusConn, lpcDBusIface, BT_DBUS_BLUEZ_MEDIA_ITEM_PATH, "Name", (void*)&itemName);
 
@@ -8642,13 +8646,13 @@ btrCore_BTDBusConnectionFilterCb (
 
                                                     mediaStatusUpdate.aenBtOpIfceType                     = enBTMediaPlayer;
                                                     mediaStatusUpdate.aunBtOpIfceProp.enBtMediaPlayerProp = enBTMedPlayerPropTrack;
-                                                    memcpy(&mediaStatusUpdate.m_mediaTrackInfo, &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
+                                                    MEMCPY_S(&mediaStatusUpdate.m_mediaTrackInfo,sizeof(mediaStatusUpdate.m_mediaTrackInfo),&mediaTrackInfo, sizeof(stBTMediaTrackInfo));
                                                     /* Media Status Cb */
                                                     if (pstlhBtIfce->fpcBMediaStatusUpdate) {
                                                         if(pstlhBtIfce->fpcBMediaStatusUpdate(lenBTDevType, &mediaStatusUpdate, apcDevAddr, pstlhBtIfce->pcBMediaStatusUserData)) {
                                                         }
                                                     }
-                                                    memcpy (&mediaBrowserUpdate.mediaTrackInfo, &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
+                                                    MEMCPY_S(&mediaBrowserUpdate.mediaTrackInfo,sizeof(mediaBrowserUpdate.mediaTrackInfo), &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
                                                 }
                                                 /*else {
                                                     if (BtrCore_BTGetTrackInformation (pstlhBtIfce, lpcDBusIface, &mediaBrowserUpdate.mediaTrackInfo)) {
@@ -8664,7 +8668,7 @@ btrCore_BTDBusConnectionFilterCb (
                                                         strncpy(mediaBrowserUpdate.mediaTrackInfo.pcTitle, name, BT_MAX_STR_LEN -1);
                                                     }
                                                     else {
-                                                        memcpy (&mediaBrowserUpdate.mediaTrackInfo, &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
+                                                        MEMCPY_S(&mediaBrowserUpdate.mediaTrackInfo,sizeof(mediaBrowserUpdate.mediaTrackInfo), &mediaTrackInfo, sizeof(stBTMediaTrackInfo));
                                                     }
                                                     strncpy(mediaBrowserUpdate.pcMediaItemName, mediaBrowserUpdate.mediaTrackInfo.pcTitle, BT_MAX_STR_LEN -1);
                                                     BTRCORELOG_DEBUG ("PlayList Audio Item : %s [ID: %llu]\n", mediaBrowserUpdate.mediaTrackInfo.pcTitle, mediaBrowserUpdate.ui32BTMediaItemId);
@@ -8695,7 +8699,7 @@ btrCore_BTDBusConnectionFilterCb (
                                         unsigned int ui32MediaIfceLen   = strstr(lpcDBusIface, "/Filesystem") - lpcDBusIface;
 
                                         BTRCORELOG_INFO ("MediaItem InterfacesAdded : %s\n", strstr(lpcDBusIface, "/Filesystem"));
-                                        memset (&mediaBrowserUpdate, 0, sizeof(stBTMediaBrowserUpdate));
+                                        MEMSET_S(&mediaBrowserUpdate, sizeof(stBTMediaBrowserUpdate), 0, sizeof(stBTMediaBrowserUpdate));
 
                                         if ((ui32MediaIfceLen > 0) && (ui32MediaIfceLen < (BT_MAX_STR_LEN - 1))) {
                                             strncpy(apcMediaPlayerIfce, lpcDBusIface, ui32MediaIfceLen);

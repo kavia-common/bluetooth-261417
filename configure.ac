@@ -24,6 +24,7 @@ AC_INIT([btr-core], [1.0], [Mike.Kahn@arris.com Chandresh_Pitty@cable.comcast.co
 AC_CONFIG_MACRO_DIR([m4])
 AC_CONFIG_AUX_DIR([cfg])
 AM_INIT_AUTOMAKE([subdir-objects -Wall -Werror foreign no-dist-gzip dist-bzip2 1.9])
+AC_CONFIG_HEADERS([config.h])
 
 m4_ifdef([AM_PROG_AR], [AM_PROG_AR])
 
@@ -97,6 +98,28 @@ AC_ARG_ENABLE([libsyswrapper],
         [echo "libsyswrapper is disabled"])
 AM_CONDITIONAL([IS_LIBSYSWRAPPER_ENABLED], [test x$IS_LIBSYSWRAPPER_ENABLED = xtrue])
 AC_SUBST(LIBSYSWRAPPER_FLAG)
+
+#check for safec
+SAFEC_CFLAGS=" "
+SAFEC_LFLAGS=" "
+IS_SAFEC_ENABLED=" "
+        echo "safec check"
+AC_ARG_ENABLE([safec],
+        AS_HELP_STRING([--enable-safec],[enables safec replacement (default is no)]),
+        [
+          case "${enableval}" in
+           yes) IS_SAFEC_ENABLED=true
+                SAFEC_CFLAGS=" `pkg-config --cflags libsafec` "
+                SAFEC_LFLAGS=" `pkg-config --libs libsafec` ";;
+           no)  IS_SAFEC_ENABLED=false
+                SAFEC_CFLAGS="-DSAFEC_DUMMY_API";;
+          *) AC_MSG_ERROR([bad value ${enableval} for --enable-safec]) ;;
+           esac
+           ],
+        [SAFEC_CFLAGS="-DSAFEC_DUMMY_API"; echo "safec is disabled"])
+AM_CONDITIONAL([IS_SAFEC_ENABLED], [test x$IS_SAFEC_ENABLED = xtrue])
+AC_SUBST(SAFEC_CFLAGS)
+AC_SUBST(SAFEC_LFLAGS)
 
 # Check for rdk logger
 AC_ARG_ENABLE([rdk-logger],

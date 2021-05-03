@@ -17,6 +17,9 @@
  * limitations under the License.
 */
 //btrCore.c
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 /* System Headers */
 #include <stdio.h>
@@ -33,6 +36,7 @@
 
 /* Interface lib Headers */
 #include "btrCore_logger.h"
+#include "safec_lib.h"
 
 /* Local Headers */
 #include "btrCore.h"
@@ -211,17 +215,17 @@ btrCore_InitDataSt (
     /* Current Adapter */
     apsthBTRCore->curAdapterAddr = NULL;
     apsthBTRCore->curAdapterAddr = (char*)g_malloc0(sizeof(char) * (BD_NAME_LEN + 1));
-    memset(apsthBTRCore->curAdapterAddr, '\0', sizeof(char) * (BD_NAME_LEN + 1));
+    MEMSET_S(apsthBTRCore->curAdapterAddr, sizeof(char) * (BD_NAME_LEN + 1), '\0', sizeof(char) * (BD_NAME_LEN + 1));
 
     /* Adapters */
     for (i = 0; i < BTRCORE_MAX_NUM_BT_ADAPTERS; i++) {
         apsthBTRCore->adapterPath[i] = NULL;
         apsthBTRCore->adapterPath[i] = (char*)g_malloc0(sizeof(char) * (BD_NAME_LEN + 1));
-        memset(apsthBTRCore->adapterPath[i], '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->adapterPath[i], sizeof(char) * (BD_NAME_LEN + 1), '\0', sizeof(char) * (BD_NAME_LEN + 1));
 
         apsthBTRCore->adapterAddr[i] = NULL;
         apsthBTRCore->adapterAddr[i] = (char*)g_malloc0(sizeof(char) * (BD_NAME_LEN + 1));
-        memset(apsthBTRCore->adapterAddr[i], '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->adapterAddr[i], sizeof(char) * (BD_NAME_LEN + 1), '\0', sizeof(char) * (BD_NAME_LEN + 1));
     }
 
     /* Scanned Devices */
@@ -232,11 +236,11 @@ btrCore_InitDataSt (
         apsthBTRCore->stScannedDevicesArr[i].bDeviceConnected   = FALSE;
         apsthBTRCore->stScannedDevicesArr[i].i32RSSI            = INT_MIN;
 
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDeviceName,      '\0', sizeof(char) * (BD_NAME_LEN + 1));
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress,   '\0', sizeof(char) * (BD_NAME_LEN + 1));
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDevicePath,      '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDeviceName, sizeof(char) * (BD_NAME_LEN + 1),      '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress, sizeof(char) * (BD_NAME_LEN + 1),   '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDevicePath, sizeof(char) * (BD_NAME_LEN + 1),      '\0', sizeof(char) * (BD_NAME_LEN + 1));
 
-        memset (apsthBTRCore->stScannedDevicesArr[i].stAdServiceData, 0, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].stAdServiceData, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)), 0, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)));
 
         apsthBTRCore->stScannedDevStInfoArr[i].eDevicePrevState = enBTRCoreDevStInitialized;
         apsthBTRCore->stScannedDevStInfoArr[i].eDeviceCurrState = enBTRCoreDevStInitialized;
@@ -254,11 +258,11 @@ btrCore_InitDataSt (
         apsthBTRCore->stKnownDevicesArr[i].bDeviceConnected     = FALSE;
         apsthBTRCore->stKnownDevicesArr[i].i32RSSI              = INT_MIN;
 
-        memset (apsthBTRCore->stKnownDevicesArr[i].pcDeviceName,    '\0', sizeof(char) * (BD_NAME_LEN + 1));
-        memset (apsthBTRCore->stKnownDevicesArr[i].pcDeviceAddress, '\0', sizeof(char) * (BD_NAME_LEN + 1));
-        memset (apsthBTRCore->stKnownDevicesArr[i].pcDevicePath,    '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stKnownDevicesArr[i].pcDeviceName, sizeof(char) * (BD_NAME_LEN + 1),    '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stKnownDevicesArr[i].pcDeviceAddress, sizeof(char) * (BD_NAME_LEN + 1), '\0', sizeof(char) * (BD_NAME_LEN + 1));
+        MEMSET_S(apsthBTRCore->stKnownDevicesArr[i].pcDevicePath, sizeof(char) * (BD_NAME_LEN + 1),    '\0', sizeof(char) * (BD_NAME_LEN + 1));
 
-        memset (apsthBTRCore->stKnownDevicesArr[i].stAdServiceData, 0, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)));
+        MEMSET_S(apsthBTRCore->stKnownDevicesArr[i].stAdServiceData, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)), 0, (BTRCORE_MAX_DEVICE_PROFILE * sizeof(stBTRCoreAdServiceData)));
 
         apsthBTRCore->stKnownDevStInfoArr[i].eDevicePrevState = enBTRCoreDevStInitialized;
         apsthBTRCore->stKnownDevStInfoArr[i].eDeviceCurrState = enBTRCoreDevStInitialized;
@@ -269,7 +273,7 @@ btrCore_InitDataSt (
     apsthBTRCore->stDevStatusCbInfo.eDeviceCurrState = enBTRCoreDevStInitialized;
 
 
-    memset(&apsthBTRCore->stConnCbInfo, 0, sizeof(stBTRCoreConnCBInfo));
+    MEMSET_S(&apsthBTRCore->stConnCbInfo, sizeof(stBTRCoreConnCBInfo), 0, sizeof(stBTRCoreConnCBInfo));
 
     apsthBTRCore->fpcBBTRCoreDeviceDisc     = NULL;
     apsthBTRCore->fpcBBTRCoreStatus         = NULL;
@@ -679,9 +683,9 @@ btrCore_ClearScannedDevicesList (
         apsthBTRCore->stScannedDevicesArr[i].bDeviceConnected   = FALSE;
         apsthBTRCore->stScannedDevicesArr[i].enDeviceType       = enBTRCore_DC_Unknown;
 
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDeviceName,     '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceName));
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress,  '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress));
-        memset (apsthBTRCore->stScannedDevicesArr[i].pcDevicePath,     '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDevicePath));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDeviceName, sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceName),     '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceName));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress, sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress),  '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDeviceAddress));
+        MEMSET_S(apsthBTRCore->stScannedDevicesArr[i].pcDevicePath, sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDevicePath),     '\0', sizeof(apsthBTRCore->stScannedDevicesArr[i].pcDevicePath));
 
         apsthBTRCore->stScannedDevStInfoArr[i].eDevicePrevState = enBTRCoreDevStInitialized;
         apsthBTRCore->stScannedDevStInfoArr[i].eDeviceCurrState = enBTRCoreDevStInitialized;
@@ -701,7 +705,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     int                 count = 0;
     stBTRCoreBTDevice   lstFoundDevice;
 
-    memset(&lstFoundDevice, 0, sizeof(stBTRCoreBTDevice));
+    MEMSET_S(&lstFoundDevice, sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
 
 
     lstFoundDevice.bFound               = FALSE;
@@ -765,7 +769,7 @@ btrCore_AddDeviceToScannedDevicesArr (
         if(0 != apstBTDeviceInfo->saServices[count].len)
         {
             lstFoundDevice.stAdServiceData[count].len = apstBTDeviceInfo->saServices[count].len;
-            memcpy(lstFoundDevice.stAdServiceData[count].pcData, apstBTDeviceInfo->saServices[count].pcData, apstBTDeviceInfo->saServices[count].len);
+            MEMCPY_S(lstFoundDevice.stAdServiceData[count].pcData,lstFoundDevice.stAdServiceData[count].len, apstBTDeviceInfo->saServices[count].pcData, BTRCORE_MAX_SERVICE_DATA_LEN);
 
             BTRCORELOG_TRACE ("ServiceData from %s\n", __FUNCTION__);
             for (int i =0; i < apstBTDeviceInfo->saServices[count].len; i++){
@@ -793,7 +797,7 @@ btrCore_AddDeviceToScannedDevicesArr (
 
             lstFoundDevice.bFound   = TRUE;     //mark the record as found
 
-            memcpy (&apsthBTRCore->stScannedDevicesArr[i], &lstFoundDevice, sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&apsthBTRCore->stScannedDevicesArr[i],sizeof(apsthBTRCore->stScannedDevicesArr[0]), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
 
             apsthBTRCore->stScannedDevStInfoArr[i].eDevicePrevState = apsthBTRCore->stScannedDevStInfoArr[i].eDeviceCurrState;
             apsthBTRCore->stScannedDevStInfoArr[i].eDeviceCurrState = enBTRCoreDevStFound;
@@ -811,7 +815,7 @@ btrCore_AddDeviceToScannedDevicesArr (
             lstFoundDevice.bFound   = TRUE;     //mark the record as found
         }
 
-        memcpy(apstFoundDevice, &lstFoundDevice, sizeof(stBTRCoreBTDevice));
+        MEMCPY_S(apstFoundDevice,sizeof(stBTRCoreBTDevice), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
         return i;
     }
 
@@ -839,17 +843,17 @@ btrCore_RemoveDeviceFromScannedDevicesArr (
         BTRCORELOG_TRACE ("pstlhBTRCore->stScannedDevicesArr[i32LoopIdx].eDeviceCurrState = %d\n", apstlhBTRCore->stScannedDevStInfoArr[i32LoopIdx].eDeviceCurrState);
         BTRCORELOG_TRACE ("pstlhBTRCore->stScannedDevicesArr[i32LoopIdx].eDevicePrevState = %d\n", apstlhBTRCore->stScannedDevStInfoArr[i32LoopIdx].eDevicePrevState);
 
-        memcpy (astRemovedDevice, &apstlhBTRCore->stScannedDevicesArr[i32LoopIdx], sizeof(stBTRCoreBTDevice));
+        MEMCPY_S(astRemovedDevice,sizeof(stBTRCoreBTDevice), &apstlhBTRCore->stScannedDevicesArr[i32LoopIdx], sizeof(stBTRCoreBTDevice));
         astRemovedDevice->bFound = FALSE;
 
         // Clean flipping logic. This will suffice
         if (i32LoopIdx != apstlhBTRCore->numOfScannedDevices - 1) {
-            memcpy (&apstlhBTRCore->stScannedDevicesArr[i32LoopIdx], &apstlhBTRCore->stScannedDevicesArr[apstlhBTRCore->numOfScannedDevices - 1], sizeof(stBTRCoreBTDevice));
-            memcpy (&apstlhBTRCore->stScannedDevStInfoArr[i32LoopIdx], &apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfScannedDevices - 1], sizeof(stBTRCoreDevStateInfo));
+            MEMCPY_S(&apstlhBTRCore->stScannedDevicesArr[i32LoopIdx],sizeof(apstlhBTRCore->stScannedDevicesArr[0]), &apstlhBTRCore->stScannedDevicesArr[apstlhBTRCore->numOfScannedDevices - 1], sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&apstlhBTRCore->stScannedDevStInfoArr[i32LoopIdx],sizeof(apstlhBTRCore->stScannedDevStInfoArr[0]), &apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfScannedDevices - 1], sizeof(stBTRCoreDevStateInfo));
         }
 
-        memset(&apstlhBTRCore->stScannedDevicesArr[apstlhBTRCore->numOfScannedDevices - 1], 0, sizeof(stBTRCoreBTDevice));
-        memset(&apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfScannedDevices - 1], 0, sizeof(stBTRCoreDevStateInfo));
+        MEMSET_S(&apstlhBTRCore->stScannedDevicesArr[apstlhBTRCore->numOfScannedDevices - 1], sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
+        MEMSET_S(&apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfScannedDevices - 1],sizeof(stBTRCoreDevStateInfo),  0, sizeof(stBTRCoreDevStateInfo));
 
         apstlhBTRCore->numOfScannedDevices--;
     }
@@ -906,7 +910,7 @@ btrCore_AddDeviceToKnownDevicesArr (
 
     i32KnownDevIdx = apsthBTRCore->numOfPairedDevices++;
 
-    memcpy (&apsthBTRCore->stKnownDevicesArr[i32KnownDevIdx], &apsthBTRCore->stScannedDevicesArr[i32ScannedDevIdx], sizeof(stBTRCoreBTDevice));
+    MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[i32KnownDevIdx],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &apsthBTRCore->stScannedDevicesArr[i32ScannedDevIdx], sizeof(stBTRCoreBTDevice));
     apsthBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected   = apstBTDeviceInfo->bConnected;
 
     BTRCORELOG_TRACE ("Added in stKnownDevicesArr - DevID = %lld  i32KnownDevIdx = %d  NumOfPairedDevices = %d\n", ltDeviceId, i32KnownDevIdx, apsthBTRCore->numOfPairedDevices);
@@ -936,12 +940,12 @@ btrCore_RemoveDeviceFromKnownDevicesArr (
 
         // Clean flipping logic. This will suffice
         if (i32LoopIdx != apstlhBTRCore->numOfScannedDevices - 1) {
-            memcpy (&apstlhBTRCore->stKnownDevicesArr[i32LoopIdx], &apstlhBTRCore->stKnownDevicesArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreBTDevice));
-            memcpy (&apstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx], &apstlhBTRCore->stKnownDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreDevStateInfo));
+            MEMCPY_S(&apstlhBTRCore->stKnownDevicesArr[i32LoopIdx],sizeof(apstlhBTRCore->stKnownDevicesArr[0]), &apstlhBTRCore->stKnownDevicesArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&apstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx],sizeof(apstlhBTRCore->stKnownDevStInfoArr[0]), &apstlhBTRCore->stKnownDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreDevStateInfo));
         }
 
-        memset(&apstlhBTRCore->stKnownDevicesArr[apstlhBTRCore->numOfPairedDevices - 1], 0, sizeof(stBTRCoreBTDevice));
-        memset(&apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], 0, sizeof(stBTRCoreDevStateInfo));
+        MEMSET_S(&apstlhBTRCore->stKnownDevicesArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
+        MEMSET_S(&apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreDevStateInfo),  0, sizeof(stBTRCoreDevStateInfo));
 
         apstlhBTRCore->numOfPairedDevices--;
     }
@@ -1018,8 +1022,8 @@ btrCore_PopulateListOfPairedDevices (
 
     pstBTPairedDeviceInfo->numberOfDevices = 0;
     for (i_idx = 0; i_idx < BT_MAX_NUM_DEVICE; i_idx++) {
-        memset(&pstBTPairedDeviceInfo->devicePath[i_idx][0], '\0', BT_MAX_DEV_PATH_LEN);
-        memset(&pstBTPairedDeviceInfo->deviceInfo[i_idx], 0, sizeof(stBTDeviceInfo));
+        MEMSET_S(&pstBTPairedDeviceInfo->devicePath[i_idx][0], BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
+        MEMSET_S(&pstBTPairedDeviceInfo->deviceInfo[i_idx], sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
     }
 
     if (BtrCore_BTGetPairedDeviceInfo (apsthBTRCore->connHdl, pAdapterPath, pstBTPairedDeviceInfo) != 0) {
@@ -1028,7 +1032,7 @@ btrCore_PopulateListOfPairedDevices (
     }
 
     for (j_idx = 0; j_idx < BTRCORE_MAX_NUM_BT_DEVICES; j_idx++) {
-        memset (&knownDevicesArr[j_idx], 0, sizeof(stBTRCoreBTDevice));
+        MEMSET_S(&knownDevicesArr[j_idx], sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
     }
 
     /* Initially stBTRCoreKnownDevice List is populated from pstBTPairedDeviceInfo(bluez i/f) directly *********/  
@@ -1037,7 +1041,7 @@ btrCore_PopulateListOfPairedDevices (
         btrCore_MapKnownDeviceListFromPairedDeviceInfo (knownDevicesArr, pstBTPairedDeviceInfo); 
 
         for (i_idx = 0; i_idx < pstBTPairedDeviceInfo->numberOfDevices; i_idx++) {
-            memcpy (&apsthBTRCore->stKnownDevicesArr[i_idx], &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[i_idx],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
             apsthBTRCore->stKnownDevStInfoArr[i_idx].eDevicePrevState = enBTRCoreDevStInitialized;
             apsthBTRCore->stKnownDevStInfoArr[i_idx].eDeviceCurrState = enBTRCoreDevStPaired;
         }
@@ -1079,12 +1083,12 @@ btrCore_PopulateListOfPairedDevices (
         unsigned char knownDev_index_array[BTRCORE_MAX_NUM_BT_DEVICES];
         unsigned char pairedDev_index_array[BTRCORE_MAX_NUM_BT_DEVICES];
 
-        memset (knownDev_index_array,  0, sizeof(knownDev_index_array));
-        memset (pairedDev_index_array, 0, sizeof(pairedDev_index_array));
+        MEMSET_S(knownDev_index_array, sizeof(knownDev_index_array),  0, sizeof(knownDev_index_array));
+        MEMSET_S(pairedDev_index_array, sizeof(pairedDev_index_array), 0, sizeof(pairedDev_index_array));
 
         for (j_idx = 0; j_idx < BTRCORE_MAX_NUM_BT_DEVICES; j_idx++) {
-            memcpy (&knownDevicesArr[j_idx], &apsthBTRCore->stKnownDevicesArr[j_idx], sizeof(stBTRCoreBTDevice)); 
-            memset (&apsthBTRCore->stKnownDevicesArr[j_idx], 0, sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&knownDevicesArr[j_idx],sizeof(knownDevicesArr[0]), &apsthBTRCore->stKnownDevicesArr[j_idx], sizeof(stBTRCoreBTDevice));
+            MEMSET_S(&apsthBTRCore->stKnownDevicesArr[j_idx], sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
         }
 
         /*Loops through to mark the new added and removed device entries in the list              */
@@ -1110,7 +1114,7 @@ btrCore_PopulateListOfPairedDevices (
         /*Loops through to check for the removal of Device entries from the list during Unpairing */ 
         for (i_idx = 0; i_idx < numOfDevices; i_idx++) {
             if (knownDev_index_array[i_idx]) {
-                memcpy (&apsthBTRCore->stKnownDevicesArr[i_idx - count], &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
+                MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[i_idx - count],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
                 apsthBTRCore->stKnownDevStInfoArr[i_idx - count].eDevicePrevState = apsthBTRCore->stKnownDevStInfoArr[i_idx].eDevicePrevState;
                 apsthBTRCore->stKnownDevStInfoArr[i_idx - count].eDeviceCurrState = apsthBTRCore->stKnownDevStInfoArr[i_idx].eDeviceCurrState;
             }
@@ -1124,7 +1128,7 @@ btrCore_PopulateListOfPairedDevices (
         /*Loops through to checks for the addition of Device entries to the list during paring */
         for (i_idx = 0; i_idx < pstBTPairedDeviceInfo->numberOfDevices; i_idx++) {
             if (!pairedDev_index_array[i_idx]) {
-                memcpy(&apsthBTRCore->stKnownDevicesArr[apsthBTRCore->numOfPairedDevices], &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
+                MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[apsthBTRCore->numOfPairedDevices],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
                 if (apsthBTRCore->stKnownDevStInfoArr[apsthBTRCore->numOfPairedDevices].eDeviceCurrState != enBTRCoreDevStConnected) {
                     apsthBTRCore->stKnownDevStInfoArr[apsthBTRCore->numOfPairedDevices].eDevicePrevState = enBTRCoreDevStInitialized;
                     apsthBTRCore->stKnownDevStInfoArr[apsthBTRCore->numOfPairedDevices].eDeviceCurrState = enBTRCoreDevStPaired;
@@ -1389,83 +1393,85 @@ btrCore_BTParseUUIDValue (
         uuid_value = strtol(aUUID, NULL, 16);
 
         /* Have the name by list comparision */
-        if (!strcasecmp(aUUID, BTR_CORE_SP))
-            strcpy(pServiceNameOut, BTR_CORE_SP_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HEADSET))
-            strcpy(pServiceNameOut, BTR_CORE_HEADSET_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_A2SRC))
-            strcpy(pServiceNameOut, BTR_CORE_A2SRC_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_A2SNK))
-            strcpy(pServiceNameOut, BTR_CORE_A2SNK_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_AVRTG))
-            strcpy(pServiceNameOut, BTR_CORE_AVRTG_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_AAD))
-            strcpy(pServiceNameOut, BTR_CORE_AAD_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_AVRCT))
-            strcpy(pServiceNameOut, BTR_CORE_AVRCT_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_AVREMOTE))
-            strcpy(pServiceNameOut, BTR_CORE_AVREMOTE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HS_AG))
-            strcpy(pServiceNameOut, BTR_CORE_HS_AG_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HANDSFREE))
-            strcpy(pServiceNameOut, BTR_CORE_HANDSFREE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HAG))
-            strcpy(pServiceNameOut, BTR_CORE_HAG_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HEADSET2))
-            strcpy(pServiceNameOut, BTR_CORE_HEADSET2_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GEN_AUDIO))
-            strcpy(pServiceNameOut, BTR_CORE_GEN_AUDIO_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_PNP))
-            strcpy(pServiceNameOut, BTR_CORE_PNP_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ATRIB))
-            strcpy(pServiceNameOut, BTR_CORE_GEN_ATRIB_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_1))
-            strcpy(pServiceNameOut, BTR_CORE_GATT_TILE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_2))
-            strcpy(pServiceNameOut, BTR_CORE_GATT_TILE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_3))
-            strcpy(pServiceNameOut, BTR_CORE_GATT_TILE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ACCESS))
-            strcpy(pServiceNameOut, BTR_CORE_GEN_ACCESS_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ATTRIBUTE))
-            strcpy(pServiceNameOut, BTR_CORE_GEN_ATTRIBUTE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_DEVICE_INFO))
-            strcpy(pServiceNameOut, BTR_CORE_DEVICE_INFO_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_BATTERY_SERVICE))
-            strcpy(pServiceNameOut, BTR_CORE_BATTERY_SERVICE_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HID_1))
-            strcpy(pServiceNameOut, BTR_CORE_HID_TEXT);
-
-        else if (!strcasecmp(aUUID, BTR_CORE_HID_2))
-            strcpy(pServiceNameOut, BTR_CORE_HID_TEXT);
-
-        else
-            strcpy (pServiceNameOut, "Not Identified");
+        if (!strcasecmp(aUUID, BTR_CORE_SP)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_SP_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HEADSET)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HEADSET_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_A2SRC)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_A2SRC_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_A2SNK)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_A2SNK_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_AVRTG)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_AVRTG_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_AAD)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_AAD_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_AVRCT)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_AVRCT_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_AVREMOTE)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_AVREMOTE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HS_AG)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HS_AG_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HANDSFREE)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HANDSFREE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HAG)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HAG_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HEADSET2)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HEADSET2_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GEN_AUDIO)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GEN_AUDIO_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_PNP)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_PNP_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ATRIB)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GEN_ATRIB_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_1)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GATT_TILE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_2)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GATT_TILE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GATT_TILE_3)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GATT_TILE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ACCESS)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GEN_ACCESS_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_GEN_ATTRIBUTE)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GEN_ATTRIBUTE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_DEVICE_INFO)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_DEVICE_INFO_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_BATTERY_SERVICE)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_BATTERY_SERVICE_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HID_1)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HID_TEXT);
+        }
+        else if (!strcasecmp(aUUID, BTR_CORE_HID_2)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HID_TEXT);
+        }
+        else {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, "Not Identified");
+	    }
     }
-    else
-        strcpy (pServiceNameOut, "Not Identified");
+    else {
+        STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, "Not Identified");
+    }
 
     return uuid_value;
 }
@@ -1594,15 +1600,15 @@ btrCore_OutTaskAddOp (
 
     lpstOutTaskGAqData->enBTRCoreTskPT = aenOutTaskPT;
     if (lpstOutTaskGAqData->enBTRCoreTskPT == enBTRCoreTaskPTcBAdapterStatus) {
-        if ((lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTAdapterInfo)))) {
-            memcpy(lpstOutTaskGAqData->pvBTRCoreTskInData, (stBTAdapterInfo*)apvOutTaskInData, sizeof(stBTAdapterInfo));
+        if ((lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreAdapter)))) {
+            MEMCPY_S(lpstOutTaskGAqData->pvBTRCoreTskInData, sizeof(stBTRCoreAdapter), (stBTRCoreAdapter*)apvOutTaskInData, sizeof(stBTRCoreAdapter));
         }
     }
     else if (lpstOutTaskGAqData->enBTRCoreTskPT == enBTRCoreTaskPTcBDeviceDisc) {
         if ((apvOutTaskInData) &&
             (lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreOTskInData))) &&
             (((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo = g_malloc0(sizeof(stBTDeviceInfo)))) {
-            memcpy(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo, (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
+            MEMCPY_S(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo,sizeof(stBTDeviceInfo), (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->bTRCoreDevId    = ((stBTRCoreOTskInData*)apvOutTaskInData)->bTRCoreDevId;
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->enBTRCoreDevType= ((stBTRCoreOTskInData*)apvOutTaskInData)->enBTRCoreDevType;
         }
@@ -1611,7 +1617,7 @@ btrCore_OutTaskAddOp (
         if ((apvOutTaskInData) &&
             (lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreOTskInData))) &&
             (((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo = g_malloc0(sizeof(stBTDeviceInfo)))) {
-            memcpy(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo, (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
+            MEMCPY_S(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo,sizeof(stBTDeviceInfo), (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->bTRCoreDevId    = ((stBTRCoreOTskInData*)apvOutTaskInData)->bTRCoreDevId;
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->enBTRCoreDevType= ((stBTRCoreOTskInData*)apvOutTaskInData)->enBTRCoreDevType;
         }
@@ -1620,7 +1626,7 @@ btrCore_OutTaskAddOp (
         if ((apvOutTaskInData) &&
             (lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreOTskInData))) &&
             (((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo = g_malloc0(sizeof(stBTDeviceInfo)))) {
-            memcpy(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo, (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
+            MEMCPY_S(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo,sizeof(stBTDeviceInfo), (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->bTRCoreDevId    = ((stBTRCoreOTskInData*)apvOutTaskInData)->bTRCoreDevId;
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->enBTRCoreDevType= ((stBTRCoreOTskInData*)apvOutTaskInData)->enBTRCoreDevType;
         }
@@ -1629,20 +1635,20 @@ btrCore_OutTaskAddOp (
         if ((apvOutTaskInData) &&
             (lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreOTskInData))) &&
             (((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo = g_malloc0(sizeof(stBTDeviceInfo)))) {
-            memcpy(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo, (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
+            MEMCPY_S(((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->pstBTDevInfo,sizeof(stBTDeviceInfo), (stBTDeviceInfo*)((stBTRCoreOTskInData*)apvOutTaskInData)->pstBTDevInfo, sizeof(stBTDeviceInfo));
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->bTRCoreDevId    = ((stBTRCoreOTskInData*)apvOutTaskInData)->bTRCoreDevId;
             ((stBTRCoreOTskInData*)lpstOutTaskGAqData->pvBTRCoreTskInData)->enBTRCoreDevType= ((stBTRCoreOTskInData*)apvOutTaskInData)->enBTRCoreDevType;
         }
     }
     else if (lpstOutTaskGAqData->enBTRCoreTskPT == enBTRCoreTaskPTcBMediaStatus) {
         if ((lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreMediaStatusCBInfo)))) {
-            memcpy(lpstOutTaskGAqData->pvBTRCoreTskInData, (stBTRCoreMediaStatusCBInfo*)apvOutTaskInData, sizeof(stBTRCoreMediaStatusCBInfo));
+            MEMCPY_S(lpstOutTaskGAqData->pvBTRCoreTskInData,sizeof(stBTRCoreMediaStatusCBInfo), (stBTRCoreMediaStatusCBInfo*)apvOutTaskInData, sizeof(stBTRCoreMediaStatusCBInfo));
         }
     }
     else if (lpstOutTaskGAqData->enBTRCoreTskPT == enBTRCoreTaskPTcBDevOpInfoStatus) {
         if ((apvOutTaskInData) &&
             (lpstOutTaskGAqData->pvBTRCoreTskInData = g_malloc0(sizeof(stBTRCoreDevStatusCBInfo)))) {
-            memcpy(lpstOutTaskGAqData->pvBTRCoreTskInData, (stBTRCoreDevStatusCBInfo*)apvOutTaskInData, sizeof(stBTRCoreDevStatusCBInfo));
+            MEMCPY_S(lpstOutTaskGAqData->pvBTRCoreTskInData,sizeof(stBTRCoreDevStatusCBInfo), (stBTRCoreDevStatusCBInfo*)apvOutTaskInData, sizeof(stBTRCoreDevStatusCBInfo));
         }
     }
     else if (lpstOutTaskGAqData->enBTRCoreTskPT == enBTRCoreTaskPTcBConnIntim) {
@@ -1943,7 +1949,7 @@ btrCore_OutTask (
                             BTRCORELOG_DEBUG ("btrCore_AddDeviceToScannedDevicesArr - Success Index = %d\n", i32ScannedDevIdx);
 
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeDevice;
-                            memcpy(&pstlhBTRCore->stDiscoveryCbInfo.device, &lstFoundDevice, sizeof(stBTRCoreBTDevice));
+                            MEMCPY_S(&pstlhBTRCore->stDiscoveryCbInfo.device,sizeof(pstlhBTRCore->stDiscoveryCbInfo.device), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
 
                             if (pstlhBTRCore->fpcBBTRCoreDeviceDisc) {
                                 if ((lenBTRCoreRet = pstlhBTRCore->fpcBBTRCoreDeviceDisc(&pstlhBTRCore->stDiscoveryCbInfo,
@@ -1970,14 +1976,14 @@ btrCore_OutTask (
                         tBTRCoreDevId       lBTRCoreDevId = lpstOutTskInData->bTRCoreDevId;
 
                         (void)lpstBTDeviceInfo;
-                        memset (&lstRemovedDevice, 0, sizeof(stBTRCoreBTDevice));
+                        MEMSET_S(&lstRemovedDevice, sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
 
                         lenBTRCoreRet = btrCore_RemoveDeviceFromScannedDevicesArr (pstlhBTRCore, lBTRCoreDevId, &lstRemovedDevice);
 
                         if (lenBTRCoreRet == enBTRCoreSuccess && lstRemovedDevice.tDeviceId) {
 
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeDevice;
-                            memcpy(&pstlhBTRCore->stDiscoveryCbInfo.device, &lstRemovedDevice, sizeof(stBTRCoreBTDevice));
+                            MEMCPY_S(&pstlhBTRCore->stDiscoveryCbInfo.device,sizeof(pstlhBTRCore->stDiscoveryCbInfo.device), &lstRemovedDevice, sizeof(stBTRCoreBTDevice));
 
                             if (pstlhBTRCore->fpcBBTRCoreDeviceDisc) {
                                 if ((lenBTRCoreRet = pstlhBTRCore->fpcBBTRCoreDeviceDisc(&pstlhBTRCore->stDiscoveryCbInfo,
@@ -2387,7 +2393,7 @@ btrCore_OutTask (
                         if (pstlhBTRCore->stDiscoveryCbInfo.adapter.bDiscovering != lpstBTRCoreAdapter->bDiscovering)
                         {
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeAdapter;
-                            memcpy(&pstlhBTRCore->stDiscoveryCbInfo.adapter, lpstBTRCoreAdapter, sizeof(stBTRCoreAdapter));
+                            MEMCPY_S(&pstlhBTRCore->stDiscoveryCbInfo.adapter, sizeof(pstlhBTRCore->stDiscoveryCbInfo.adapter),lpstBTRCoreAdapter, sizeof(stBTRCoreAdapter));
                             if (pstlhBTRCore->fpcBBTRCoreDeviceDisc) {
                                 if ((lenBTRCoreRet = pstlhBTRCore->fpcBBTRCoreDeviceDisc(&pstlhBTRCore->stDiscoveryCbInfo,
                                         pstlhBTRCore->pvcBDevDiscUserData)) != enBTRCoreSuccess) {
@@ -2419,7 +2425,7 @@ btrCore_OutTask (
                         if ((i32KnownDevIdx != -1) &&
                             ((pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected == TRUE) ||
                              (lpstMediaStatusUpdateCbInfo->m_mediaStatusUpdate.bIsMediaCtrlAvailable == TRUE))) {
-                            memcpy(&pstlhBTRCore->stMediaStatusCbInfo, lpstMediaStatusUpdateCbInfo, sizeof(stBTRCoreMediaStatusCBInfo));
+                            MEMCPY_S(&pstlhBTRCore->stMediaStatusCbInfo,sizeof(pstlhBTRCore->stMediaStatusCbInfo), lpstMediaStatusUpdateCbInfo, sizeof(stBTRCoreMediaStatusCBInfo));
                             pstlhBTRCore->stMediaStatusCbInfo.deviceId      = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].tDeviceId;
                             pstlhBTRCore->stMediaStatusCbInfo.eDeviceClass  = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType;
                             strncpy(pstlhBTRCore->stMediaStatusCbInfo.deviceName, pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].pcDeviceName, BD_NAME_LEN);
@@ -2438,7 +2444,7 @@ btrCore_OutTask (
                 else if (lenOutTskPTCur == enBTRCoreTaskPTcBDevOpInfoStatus) {
                     if (lpstOutTskInData) {
                         stBTRCoreDevStatusCBInfo* lpstDevStatusCbInfo = (stBTRCoreDevStatusCBInfo*)lpstOutTskInData;
-                        memcpy(&pstlhBTRCore->stDevStatusCbInfo, lpstDevStatusCbInfo,sizeof(stBTRCoreDevStatusCBInfo));
+                        MEMCPY_S(&pstlhBTRCore->stDevStatusCbInfo,sizeof(pstlhBTRCore->stDevStatusCbInfo), lpstDevStatusCbInfo,sizeof(stBTRCoreDevStatusCBInfo));
                         
                         if (pstlhBTRCore->fpcBBTRCoreStatus) {
                             if ((lenBTRCoreRet = pstlhBTRCore->fpcBBTRCoreStatus(&pstlhBTRCore->stDevStatusCbInfo, pstlhBTRCore->pvcBStatusUserData)) != enBTRCoreSuccess) {
@@ -2528,7 +2534,7 @@ BTRCore_Init (
         BTRCORELOG_ERROR ("Insufficient memory - enBTRCoreInitFailure\n");
         return enBTRCoreInitFailure;
     }
-    memset(pstlhBTRCore, 0, sizeof(stBTRCoreHdl));
+    MEMSET_S(pstlhBTRCore, sizeof(stBTRCoreHdl), 0, sizeof(stBTRCoreHdl));
 
 
     pstlhBTRCore->connHdl = BtrCore_BTInitGetConnection();
@@ -2815,10 +2821,10 @@ BTRCore_RegisterAgent (
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
     
     if (iBTRCapMode == 1) {
-        strcpy(capabilities,"DisplayYesNo");
+        STRCPY_S(capabilities, sizeof(capabilities), "DisplayOnly");
     }
     else {
-        strcpy(capabilities,"NoInputNoOutput"); //default is no input no output
+       STRCPY_S(capabilities, sizeof(capabilities), "NoInputNoOutput"); //default is no input no output
     }
 
 
@@ -2879,10 +2885,10 @@ BTRCore_GetListOfAdapters (
     if (!BtrCore_BTGetAdapterList(pstlhBTRCore->connHdl, &pstlhBTRCore->numOfAdapters, pstlhBTRCore->adapterPath)) {
         pstListAdapters->number_of_adapters = pstlhBTRCore->numOfAdapters;
         for (i = 0; i < pstListAdapters->number_of_adapters; i++) {
-            memset(&pstListAdapters->adapter_path[i][0], '\0', BD_NAME_LEN + 1);
+            MEMSET_S(&pstListAdapters->adapter_path[i][0], BD_NAME_LEN + 1, '\0', BD_NAME_LEN + 1);
             strncpy(&pstListAdapters->adapter_path[i][0], pstlhBTRCore->adapterPath[i], BD_NAME_LEN);
 
-            memset(&pstListAdapters->adapterAddr[i][0], '\0', BD_NAME_LEN + 1);
+            MEMSET_S(&pstListAdapters->adapterAddr[i][0], BD_NAME_LEN + 1, '\0', BD_NAME_LEN + 1);
             lunBtOpAdapProp.enBtAdapterProp = enBTAdPropAddress;
             if (!BtrCore_BTGetProp(pstlhBTRCore->connHdl, pstlhBTRCore->adapterPath[i], enBTAdapter, lunBtOpAdapProp, pstlhBTRCore->adapterAddr[i])) {
                 strncpy(&pstListAdapters->adapterAddr[i][0], pstlhBTRCore->adapterAddr[i], BD_NAME_LEN);
@@ -3267,7 +3273,7 @@ BTRCore_GetAdapterName (
     unBTOpIfceProp  lunBtOpAdapProp;
 
     char name[BD_NAME_LEN + 1] = {'\0'};
-    memset (name, '\0', sizeof(char) * (BD_NAME_LEN + 1));
+    MEMSET_S(name, sizeof(char) * (BD_NAME_LEN + 1), '\0', sizeof(char) * (BD_NAME_LEN + 1));
 
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
@@ -3372,8 +3378,8 @@ BTRCore_GetVersionInfo (
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
-    memset(lBtIfceName, '\0', BTRCORE_STR_LEN);
-    memset(lBtVersion,  '\0', BTRCORE_STR_LEN);
+    MEMSET_S(lBtIfceName, BTRCORE_STR_LEN, '\0', BTRCORE_STR_LEN);
+    MEMSET_S(lBtVersion, BTRCORE_STR_LEN,  '\0', BTRCORE_STR_LEN);
 
     if (!BtrCore_BTGetIfceNameVersion(pstlhBTRCore->connHdl, lBtIfceName, lBtVersion)) {
         strncpy(apcBtVersion, lBtIfceName, strlen(lBtIfceName));
@@ -3514,7 +3520,7 @@ BTRCore_GetListOfScannedDevices (
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
-    memset (pListOfScannedDevices, 0, sizeof(stBTRCoreScannedDevicesCount));
+    MEMSET_S(pListOfScannedDevices, sizeof(stBTRCoreScannedDevicesCount), 0, sizeof(stBTRCoreScannedDevicesCount));
 
     BTRCORELOG_TRACE ("adapter path is %s\n", pstlhBTRCore->curAdapterPath);
     for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
@@ -3525,7 +3531,7 @@ BTRCore_GetListOfScannedDevices (
             BTRCORELOG_TRACE ("Rssi   : %d dbmV\n", pstlhBTRCore->stScannedDevicesArr[i].i32RSSI);
             btrCore_ShowSignalStrength(pstlhBTRCore->stScannedDevicesArr[i].i32RSSI);
 
-            memcpy (&pListOfScannedDevices->devices[pListOfScannedDevices->numberOfDevices++], &pstlhBTRCore->stScannedDevicesArr[i], sizeof (stBTRCoreBTDevice));
+            MEMCPY_S(&pListOfScannedDevices->devices[pListOfScannedDevices->numberOfDevices++],sizeof(pListOfScannedDevices->devices[0]), &pstlhBTRCore->stScannedDevicesArr[i], sizeof (stBTRCoreBTDevice));
             for (j = 0; j < BTRCORE_MAX_NUM_BT_DEVICES; j++) {
                 if (pListOfScannedDevices->devices[i].tDeviceId == pstlhBTRCore->stKnownDevicesArr[j].tDeviceId) {
                     pListOfScannedDevices->devices[i].bDeviceConnected = pstlhBTRCore->stKnownDevicesArr[j].bDeviceConnected;
@@ -3682,7 +3688,7 @@ BTRCore_UnPairDevice (
     //Calling this api will update the KnownDevList appropriately
     btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath);
 
-    memset (&pstScannedDevice, 0 ,sizeof(stBTRCoreBTDevice));
+    MEMSET_S(&pstScannedDevice,sizeof(stBTRCoreBTDevice), 0 ,sizeof(stBTRCoreBTDevice));
     //Clear corresponding  device entry from Scanned List if any
     if (btrCore_GetScannedDeviceAddress(pstlhBTRCore, aBTRCoreDevId)) {
         lenBTRCoreRet = btrCore_RemoveDeviceFromScannedDevicesArr (pstlhBTRCore, aBTRCoreDevId, &pstScannedDevice);
@@ -3719,7 +3725,7 @@ BTRCore_GetListOfPairedDevices (
     if (btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath) == enBTRCoreSuccess) {
         pListOfDevices->numberOfDevices = pstlhBTRCore->numOfPairedDevices;
         for (i32DevIdx = 0; i32DevIdx < pListOfDevices->numberOfDevices; i32DevIdx++) {
-            memcpy (&pListOfDevices->devices[i32DevIdx], &pstlhBTRCore->stKnownDevicesArr[i32DevIdx], sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&pListOfDevices->devices[i32DevIdx],sizeof(pListOfDevices->devices[0]), &pstlhBTRCore->stKnownDevicesArr[i32DevIdx], sizeof(stBTRCoreBTDevice));
         }
 
         return enBTRCoreSuccess;
@@ -3846,8 +3852,8 @@ BTRCore_GetSupportedServices (
 
 
     /* Initialize the array */
-    memset (pProfileList, 0 , sizeof(stBTRCoreSupportedServiceList));
-    memset (&profileList, 0 , sizeof(stBTDeviceSupportedServiceList));
+    MEMSET_S(pProfileList, sizeof(stBTRCoreSupportedServiceList), 0 , sizeof(stBTRCoreSupportedServiceList));
+    MEMSET_S(&profileList, sizeof(stBTDeviceSupportedServiceList), 0 , sizeof(stBTDeviceSupportedServiceList));
 
 
     if (BtrCore_BTDiscoverDeviceServices(pstlhBTRCore->connHdl, lpcBTRCoreBTDevicePath, &profileList) != 0) {
@@ -4264,7 +4270,7 @@ BTRCore_GetDeviceMediaInfo (
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
-    memset(&lstBtrCoreMediaInfo, 0, sizeof(stBTRCoreAVMediaInfo));
+    MEMSET_S(&lstBtrCoreMediaInfo, sizeof(stBTRCoreAVMediaInfo), 0, sizeof(stBTRCoreAVMediaInfo));
     if ((lenBTRCoreRet = btrCore_GetDeviceInfoKnown(pstlhBTRCore, aBTRCoreDevId, aenBTRCoreDevType,
                                                     &lenBTDeviceType, &pstKnownDevice, &lpstKnownDevStInfo, &pDeviceAddress)) != enBTRCoreSuccess) {
         BTRCORELOG_ERROR ("Failed to Get Device Information\n");
@@ -5088,7 +5094,7 @@ BTRCore_GetMediaElementList (
         //return enBTRCoreFailure;
     }
 
-    memset (&lpstAVMediaElementInfoList, 0, sizeof(stBTRCoreAVMediaElementInfoList));
+    MEMSET_S(&lpstAVMediaElementInfoList, sizeof(stBTRCoreAVMediaElementInfoList), 0, sizeof(stBTRCoreAVMediaElementInfoList));
 
     if (BTRCore_AVMedia_GetMediaElementList (pstlhBTRCore->avMediaHdl,
                                              pDeviceAddress,
@@ -5101,7 +5107,7 @@ BTRCore_GetMediaElementList (
         return enBTRCoreFailure;
     }
 
-    memcpy (apstMediaElementListInfo, &lpstAVMediaElementInfoList, sizeof(stBTRCoreMediaElementInfoList));
+    MEMCPY_S(apstMediaElementListInfo,sizeof(stBTRCoreMediaElementInfoList), &lpstAVMediaElementInfoList, sizeof(stBTRCoreMediaElementInfoList));
 
     return lenBTRCoreRet;
 }
@@ -5954,7 +5960,7 @@ btrCore_BTDeviceConnectionIntimationCb (
             strncpy(lpstlhBTRCore->stConnCbInfo.cConnAuthDeviceName, apstBTDeviceInfo->pcName, (strlen(apstBTDeviceInfo->pcName) < (BTRCORE_STR_LEN - 1)) ? strlen(apstBTDeviceInfo->pcName) : BTRCORE_STR_LEN - 1);
 
 
-        memcpy (&lpstlhBTRCore->stConnCbInfo.stFoundDevice, &lstFoundDevice, sizeof(stBTRCoreBTDevice));
+        MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stFoundDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stFoundDevice), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
         lpstlhBTRCore->stConnCbInfo.stFoundDevice.bFound = TRUE;
 
         if ((lenBTRCoreDevType == enBTRCoreMobileAudioIn) || (lenBTRCoreDevType == enBTRCorePCAudioIn) || (lenBTRCoreDevType == enBTRCoreHID)) {
@@ -6013,7 +6019,7 @@ btrCore_BTDeviceAuthenticationCb (
 
 
         if ((i32KnownDevIdx = btrCore_AddDeviceToKnownDevicesArr(lpstlhBTRCore, apstBTDeviceInfo)) != -1) {
-            memcpy (&lpstlhBTRCore->stConnCbInfo.stKnownDevice, &lpstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx], sizeof(stBTRCoreBTDevice));
+            MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stKnownDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stKnownDevice), &lpstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx], sizeof(stBTRCoreBTDevice));
             BTRCORELOG_DEBUG ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d Unique DevID = %lld\n", i32KnownDevIdx, lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId);
         }
 
@@ -6100,33 +6106,33 @@ btrCore_BTMediaStatusUpdateCb (
         return enBTRCoreDeviceNotFound;
     }
 
-    memset (&lstMediaStatusUpdateCbInfo, 0, sizeof(stBTRCoreMediaStatusCBInfo));
+    MEMSET_S(&lstMediaStatusUpdateCbInfo, sizeof(stBTRCoreMediaStatusCBInfo), 0, sizeof(stBTRCoreMediaStatusCBInfo));
 
     switch (apMediaStreamStatus->eAVMediaState) {
 
     case eBTRCoreAVMediaTrkStStarted:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkStStarted;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo, &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo), &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
         break;
     case eBTRCoreAVMediaTrkStPlaying:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkStPlaying;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo, &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo), &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
         break;
     case eBTRCoreAVMediaTrkStPaused:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkStPaused;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo, &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo), &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
         break;
     case eBTRCoreAVMediaTrkStStopped:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkStStopped;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo, &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPositionInfo), &apMediaStreamStatus->m_mediaPositionInfo, sizeof(stBTRCoreMediaPositionInfo));
         break;
     case eBTRCoreAVMediaTrkStChanged:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkStChanged;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo, &apMediaStreamStatus->m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo), &apMediaStreamStatus->m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
         break;
     case eBTRCoreAVMediaTrkPosition:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaTrkPosition;
-        memcpy (&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo, &apMediaStreamStatus->m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
+        MEMCPY_S(&lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo,sizeof(lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaTrackInfo), &apMediaStreamStatus->m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
         break;
     case eBTRCoreAVMediaPlaybackEnded:
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaPlaybackEnded;
@@ -6177,7 +6183,7 @@ btrCore_BTMediaStatusUpdateCb (
             mediaElement->eAVMedElementType = btrCore_GetMediaElementType (apMediaStreamStatus->m_mediaElementInfo.eAVMElementType);
 
             if ((mediaElement->bIsPlayable  = apMediaStreamStatus->m_mediaElementInfo.bIsPlayable)) {
-                memcpy (&mediaElement->m_mediaTrackInfo, &apMediaStreamStatus->m_mediaElementInfo.m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
+                MEMCPY_S(&mediaElement->m_mediaTrackInfo,sizeof(stBTRCoreMediaTrackInfo), &apMediaStreamStatus->m_mediaElementInfo.m_mediaTrackInfo, sizeof(stBTRCoreMediaTrackInfo));
             }
             else {
                 strncpy (mediaElement->m_mediaElementName, apMediaStreamStatus->m_mediaElementInfo.m_mediaElementName, BTRCORE_MAX_STR_LEN -1);
@@ -6260,24 +6266,24 @@ btrCore_BTLeStatusUpdateCb (
     case enBTRCoreLEGOpReadValue:
         lstDevStatusCbInfo.eDeviceCurrState = enBTRCoreDevStOpInfo;
         strncpy(lstDevStatusCbInfo.uuid, apstBtrLeInfo->pui8Uuid, BTRCORE_UUID_LEN - 1);
-        memset(lstDevStatusCbInfo.devOpResponse, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
+        MEMSET_S(lstDevStatusCbInfo.devOpResponse, BTRCORE_MAX_DEV_OP_DATA_LEN, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
         strncpy(lstDevStatusCbInfo.devOpResponse, apstBtrLeInfo->pui8Value, BTRCORE_MAX_DEV_OP_DATA_LEN - 1);
         break;
     case enBTRCoreLEGOpWriteValue:
         lstDevStatusCbInfo.eDeviceCurrState = enBTRCoreDevStOpInfo;
         strncpy(lstDevStatusCbInfo.uuid, apstBtrLeInfo->pui8Uuid, BTRCORE_UUID_LEN - 1);
-        memset(lstDevStatusCbInfo.devOpResponse, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
+        MEMSET_S(lstDevStatusCbInfo.devOpResponse, BTRCORE_MAX_DEV_OP_DATA_LEN, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
         strncpy(lstDevStatusCbInfo.devOpResponse, apstBtrLeInfo->pui8Value, BTRCORE_MAX_DEV_OP_DATA_LEN - 1);
         break;
     case enBTRCoreLEGOpStartNotify:
         lstDevStatusCbInfo.eDeviceCurrState = enBTRCoreDevStOpInfo;
-        memset(lstDevStatusCbInfo.devOpResponse, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
-        strncpy(lstDevStatusCbInfo.devOpResponse, apstBtrLeInfo->pui8Value, BTRCORE_MAX_DEV_OP_DATA_LEN - 1);
+        MEMSET_S(lstDevStatusCbInfo.uuid, BTRCORE_UUID_LEN, '\0', BTRCORE_UUID_LEN);
+        strncpy(lstDevStatusCbInfo.uuid, apstBtrLeInfo->pui8Uuid, BTRCORE_UUID_LEN - 1);
         break;
     case enBTRCoreLEGOpStopNotify:
         lstDevStatusCbInfo.eDeviceCurrState = enBTRCoreDevStOpInfo;
-        memset(lstDevStatusCbInfo.devOpResponse, '\0', BTRCORE_MAX_DEV_OP_DATA_LEN);
-        strncpy(lstDevStatusCbInfo.devOpResponse, apstBtrLeInfo->pui8Value, BTRCORE_MAX_DEV_OP_DATA_LEN - 1);
+        MEMSET_S(lstDevStatusCbInfo.uuid, BTRCORE_UUID_LEN, '\0', BTRCORE_UUID_LEN);
+        strncpy(lstDevStatusCbInfo.uuid, apstBtrLeInfo->pui8Uuid, BTRCORE_UUID_LEN - 1);
         break;
     case enBTRCoreLEGOpUnknown:
     default:

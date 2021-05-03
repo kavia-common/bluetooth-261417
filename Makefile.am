@@ -16,6 +16,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 ##########################################################################
+ACLOCAL_AMFLAGS = -I m4
 SUBDIRS = $(BTR_CORE_SRC) $(BTR_CORE_TEST)
 DIST_SUBDIRS = $(BTR_CORE_SRC)
 

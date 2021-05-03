@@ -20,9 +20,13 @@
  * btrCore_avMedia.c
  * Implementation of Audio Video & Media finctionalities of Bluetooth
  */
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 /* System Headers */
 #include <stdlib.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <sched.h>
 
@@ -40,6 +44,7 @@
 
 /* Interface lib Headers */
 #include "btrCore_logger.h"
+#include "safec_lib.h"
 
 /* Local Headers */
 #include "btrCore_avMedia.h"
@@ -441,7 +446,7 @@ btrCore_AVMedia_AllocateBrowserMemory (
         return i32BtRet;
     }
 
-    memset (*apstBrowserNew, 0, sizeof(stBTRCoreAVMediaItem));
+    MEMSET_S(*apstBrowserNew, sizeof(stBTRCoreAVMediaItem), 0, sizeof(stBTRCoreAVMediaItem));
 
     if (apstBrowser) {
         /* Do we want to re-allocate based on a fixed slab mechanism, inorder to prevent frequent alloc calls */
@@ -478,12 +483,12 @@ btrCore_AVMedia_DeallocateBrowserMemory (
 
     if ((ptr = (*apstBrowser)->pvAVMediaParentItem)) {
         if (ptr->pstAVMediaSubItems[ptr->ui32AVMediaNumberOfItems -1]->ui32AVMediaItemId != (*apstBrowser)->ui32AVMediaItemId) {
-            memcpy (*apstBrowser, ptr->pstAVMediaSubItems[ptr->ui32AVMediaNumberOfItems -1], sizeof(stBTRCoreAVMediaItem));
+            MEMCPY_S(*apstBrowser,sizeof(stBTRCoreAVMediaItem), ptr->pstAVMediaSubItems[ptr->ui32AVMediaNumberOfItems -1], sizeof(stBTRCoreAVMediaItem));
             *apstBrowser = ptr->pstAVMediaSubItems[ptr->ui32AVMediaNumberOfItems -1];
         }
     }
 
-    memset (*apstBrowser, 0, sizeof(stBTRCoreAVMediaItem));
+    MEMSET_S(*apstBrowser, sizeof(stBTRCoreAVMediaItem), 0, sizeof(stBTRCoreAVMediaItem));
     free ((void*)(*apstBrowser));
 
     if ((*apstBrowser = ptr)) {
@@ -657,7 +662,7 @@ btrCore_AVMedia_SwitchToMediaBrowserItem (
         short countIdx = 0;
         short commnIdx = 0;
         
-        memset (mediaItemPath, 0, 15 * BTRCORE_MAX_STR_LEN);
+        MEMSET_S(mediaItemPath, 15 * BTRCORE_MAX_STR_LEN, 0, 15 * BTRCORE_MAX_STR_LEN);
 
         comnItemId = BtrCore_BTGetCommonParentMediaItemId (curr->ui32AVMediaItemId, dest->ui32AVMediaItemId);
 
@@ -934,7 +939,7 @@ BTRCore_AVMedia_Init (
     if (!pstlhBTRCoreAVM)
         return enBTRCoreInitFailure;
 
-    memset(pstlhBTRCoreAVM, 0, sizeof(stBTRCoreAVMediaHdl));
+    MEMSET_S(pstlhBTRCoreAVM, sizeof(stBTRCoreAVMediaHdl),  0, sizeof(stBTRCoreAVMediaHdl));
 
     pstlhBTRCoreAVM->pstBTMediaConfigOut     = malloc(MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)));
     pstlhBTRCoreAVM->pstBTMediaConfigIn      = malloc(MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)));
@@ -986,7 +991,7 @@ BTRCore_AVMedia_Init (
     lstBtA2dpSbcCaps.max_bitpool        = MAX_BITPOOL;
 
 
-    memcpy(pstlhBTRCoreAVM->pstBTMediaConfigOut, &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
+    MEMCPY_S(pstlhBTRCoreAVM->pstBTMediaConfigOut, MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)), &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
     lBtAVMediaASinkRegRet = BtrCore_BTRegisterMedia(apBtConn,
                                                     apBtAdapter,
                                                     enBTDevAudioSink,
@@ -1000,7 +1005,7 @@ BTRCore_AVMedia_Init (
     lstBtA2dpSbcCaps.frequency |= BTR_SBC_SAMPLING_FREQ_44100;
 #endif
 
-    memcpy(pstlhBTRCoreAVM->pstBTMediaConfigIn,  &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
+    MEMCPY_S(pstlhBTRCoreAVM->pstBTMediaConfigIn, MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)), &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
     lBtAVMediaASrcRegRet = BtrCore_BTRegisterMedia(apBtConn,
                                                    apBtAdapter,
                                                    enBTDevAudioSource,
@@ -1821,12 +1826,12 @@ BTRCore_AVMedia_GetElementTrackInfo (
     }
 
     if (aBtrAVMediaItemId && (pstlhBTRCoreAVM->SelectedaBtrAVMediaItemId == aBtrAVMediaItemId)) {
-          if (apstBTAVMediaTrackInfo) {
-              memset (apstBTAVMediaTrackInfo, 0 ,sizeof(stBTRCoreAVMediaTrackInfo));
-              memcpy (apstBTAVMediaTrackInfo,&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo));
-              BTRCORELOG_DEBUG (" Get track success");
-              return lenBTRCoreRet;
-          }
+        if (apstBTAVMediaTrackInfo) {
+            MEMSET_S(apstBTAVMediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo), 0 ,sizeof(stBTRCoreAVMediaTrackInfo));
+            MEMCPY_S(apstBTAVMediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo),&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo));
+            BTRCORELOG_DEBUG (" Get track success");
+            return lenBTRCoreRet;
+        }
     }
 
     // if aBtrAVMediaItemId is zero , get fetch the current playing elemet below
@@ -2175,7 +2180,7 @@ BTRCore_AVMedia_GetMediaElementList (
     if (lpstBtAVMediaItem->pstAVMediaSubItems) {
         unsigned short  m_numOfElements = 0;
 
-        memset (aAVMediaElementInfoList, 0, sizeof(stBTRCoreAVMediaElementInfoList));
+        MEMSET_S(aAVMediaElementInfoList, sizeof(stBTRCoreAVMediaElementInfoList), 0, sizeof(stBTRCoreAVMediaElementInfoList));
 
         while (aui16StartIdx <= aui16EndIdx && aui16StartIdx < lpstBtAVMediaItem->ui32AVMediaNumberOfItems && lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]) {
 
@@ -2190,7 +2195,7 @@ BTRCore_AVMedia_GetMediaElementList (
                 aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].ui32AVMediaElementId   = lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->ui32AVMediaItemId;
                 aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].bIsPlayable            = lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->bIsMediaItemPlayable;
                 strncpy(aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].m_mediaElementName, lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
-                memcpy (&aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements++].m_mediaTrackInfo, &lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx++]->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                MEMCPY_S(&aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements++].m_mediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo),&lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx++]->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
             }
             else {
                 aui16StartIdx++;
@@ -2304,8 +2309,8 @@ BTRCore_AVMedia_SelectTrack (
                     lenBTRCoreRet = enBTRCoreFailure;
                 } else {
                     pstlhBTRCoreAVM->SelectedaBtrAVMediaItemId = aBtrAVMediaItemId;
-                    memset(&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo, 0, sizeof(stBTRCoreAVMediaTrackInfo));
-                    memcpy(&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo, &apstBTAVMediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                    MEMSET_S(&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo), 0, sizeof(stBTRCoreAVMediaTrackInfo));
+                    MEMCPY_S(&pstlhBTRCoreAVM->SelectedapstBTAVMediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo), &apstBTAVMediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                     BTRCORELOG_DEBUG (" Get track info success ");
                     lenBTRCoreRet = enBTRCoreSuccess;
                 }
@@ -2429,7 +2434,7 @@ btrCore_AVMedia_NegotiateMediaCb (
         a2dp_sbc_t* apBtMediaSBCCaps = (a2dp_sbc_t*)apBtMediaCapsInput;
         a2dp_sbc_t  lstBTMediaSbcConfig;
 
-        memset(&lstBTMediaSbcConfig, 0, sizeof(a2dp_sbc_t));
+        MEMSET_S(&lstBTMediaSbcConfig, sizeof(a2dp_sbc_t), 0, sizeof(a2dp_sbc_t));
 
 #if 0
         lstBTMediaSbcConfig.frequency = pstlhBTRCoreAVM->iBTMediaDefSampFreqPref;
@@ -2565,7 +2570,7 @@ btrCore_AVMedia_NegotiateMediaCb (
         unsigned short  ui16AacInBitrate= 0;
         unsigned short  ui16AacOutBitrate= 0;
 
-        memset(&lstBTMediaAacConfig, 0, sizeof(a2dp_aac_t));
+        MEMSET_S(&lstBTMediaAacConfig, sizeof(a2dp_aac_t), 0, sizeof(a2dp_aac_t));
 
         ui16AacInFreq = BTR_AAC_GET_FREQ(*apBtMediaAACCaps);
         if (ui16AacInFreq & BTR_AAC_SAMPLING_FREQ_8000) {
@@ -2999,7 +3004,7 @@ btrCore_AVMedia_TransportPathCb (
 
                     if (lpstBTAVMMediaConfig) {
                         BTRCORELOG_TRACE("Reset Media Configuration\n");
-                        memcpy(lpstBTAVMMediaConfig, &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
+                        MEMCPY_S(lpstBTAVMMediaConfig, MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)), &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
                     }
                 }
             }
@@ -3075,7 +3080,7 @@ btrCore_AVMedia_MediaPlayerPathCb (
                 pstlhBTRCoreAVM->pcAVMediaPlayerPath = strndup(apcBTMediaPlayerPath, BTRCORE_MAX_STR_LEN - 1);
                 free(ptr);
                 /*TODO At here, we should initiallize 'pstAVMediaPlayer' properties as the player has changed effectively */
-                memset (&pstlhBTRCoreAVM->pstAVMediaPlayer, 0, sizeof(pstlhBTRCoreAVM->pstAVMediaPlayer));
+                MEMSET_S(&pstlhBTRCoreAVM->pstAVMediaPlayer, sizeof(pstlhBTRCoreAVM->pstAVMediaPlayer), 0, sizeof(pstlhBTRCoreAVM->pstAVMediaPlayer));
                 strncpy (pstlhBTRCoreAVM->pstAVMediaPlayer.m_mediaPlayerName, "UnknownPlayer", BTRCORE_MAX_STR_LEN -1);
              }   
         }
@@ -3161,8 +3166,8 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                     */
                     if (!(pstlhBTRCoreAVM->bAVMediaPlayerConnected || pstlhBTRCoreAVM->pMediaPollingThread)) {
                         stBTRCoreAVMediaStatusUserData* pstAVMediaStUserData = (stBTRCoreAVMediaStatusUserData*) malloc (sizeof(stBTRCoreAVMediaStatusUserData));
-                        memset (pstAVMediaStUserData, 0, sizeof(stBTRCoreAVMediaStatusUserData));
-                        memset (&pstlhBTRCoreAVM->pstAVMediaPlayer, 0, sizeof(stBTRCoreAVMediaPlayer));
+                        MEMSET_S(pstAVMediaStUserData, sizeof(stBTRCoreAVMediaStatusUserData), 0, sizeof(stBTRCoreAVMediaStatusUserData));
+                        MEMSET_S(&pstlhBTRCoreAVM->pstAVMediaPlayer, sizeof(stBTRCoreAVMediaPlayer), 0, sizeof(stBTRCoreAVMediaPlayer));
                         strncpy (pstlhBTRCoreAVM->pstAVMediaPlayer.m_mediaPlayerName, "UnknownPlayer", BTRCORE_MAX_STR_LEN -1);
 
                         pstAVMediaStUserData->apvAVMUserData   = pstlhBTRCoreAVM->btIfceHdl; //TODO: This is redundant. There should be no need to do this
@@ -3323,8 +3328,8 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                                 could be empty(as per observations). And it didn't show any updatation within a song's scope.
                 */
                 if (apstBtMediaStUpdate->m_mediaTrackInfo.pcTitle[0]) {
-                    memset(&lstAVMediaPlayer->m_mediaTrackInfo, 0, sizeof(stBTRCoreAVMediaTrackInfo));
-                    memcpy(&lstAVMediaPlayer->m_mediaTrackInfo, &apstBtMediaStUpdate->m_mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                    MEMSET_S(&lstAVMediaPlayer->m_mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo), 0, sizeof(stBTRCoreAVMediaTrackInfo));
+                    MEMCPY_S(&lstAVMediaPlayer->m_mediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo), &apstBtMediaStUpdate->m_mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                 } else {
                     if (!apstBtMediaStUpdate->m_mediaTrackInfo.pcAlbum[0] && !apstBtMediaStUpdate->m_mediaTrackInfo.pcArtist[0] &&
                         !apstBtMediaStUpdate->m_mediaTrackInfo.pcGenre[0] && !apstBtMediaStUpdate->m_mediaTrackInfo.ui32Duration) {
@@ -3351,7 +3356,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                     }
                 }
 
-                memcpy(&mediaStatus.m_mediaTrackInfo, &lstAVMediaPlayer->m_mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                MEMCPY_S(&mediaStatus.m_mediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo), &lstAVMediaPlayer->m_mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                 BTRCORELOG_DEBUG ("AV Media Player Track Updated : %s", mediaStatus.m_mediaTrackInfo.pcTitle);
                 postEvent = TRUE;
                 break;
@@ -3645,7 +3650,7 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
                 strncpy(lpstBroswer->pcAVMediaItemName, apstBtMediaBsrUpdate->pcMediaItemName, BTRCORE_MAX_STR_LEN -1);
 
                 if ((lpstBroswer->bIsMediaItemPlayable = (apstBtMediaBsrUpdate->eMediaItemType == enBTMediaItemTypAudio))) {
-                    memcpy (&lpstBroswer->mediaTrackInfo, &apstBtMediaBsrUpdate->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo)),
+                    MEMCPY_S(&lpstBroswer->mediaTrackInfo,sizeof(lpstBroswer->mediaTrackInfo), &apstBtMediaBsrUpdate->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                     (lpstBroswer->ui32AVMediaItemId & BTR_MEDIA_PLAYLIST_ID)? pstlhBTRCoreAVM->ui32AVMediaPlayListItemCount++ : pstlhBTRCoreAVM->ui32AVMediaBrowserItemCount++;
                 }
                 else {
@@ -3661,7 +3666,7 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
                     mediaElement->eAVMElementType      = btrCore_AVMedia_MapFolderTypeToElementType (apstBtMediaBsrUpdate->eMediaFolderType);
                     mediaElement->ui32AVMediaElementId = lpstBroswer->ui32AVMediaItemId = apstBtMediaBsrUpdate->ui32BTMediaItemId;
                     if ((mediaElement->bIsPlayable = lpstBroswer->bIsMediaItemPlayable)) {
-                        memcpy (&mediaElement->m_mediaTrackInfo, &lpstBroswer->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                        MEMCPY_S(&mediaElement->m_mediaTrackInfo, sizeof(&mediaElement->m_mediaTrackInfo),&lpstBroswer->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                     }
                     strncpy(mediaElement->m_mediaElementName, lpstBroswer->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
                 }

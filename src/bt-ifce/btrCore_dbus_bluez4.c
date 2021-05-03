@@ -20,10 +20,14 @@
  * btrCore_dbus_bluez4.c
  * Implementation of DBus layer abstraction for BT functionality
  */
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 /* System Headers */
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <unistd.h>
 #include <limits.h>
@@ -31,6 +35,7 @@
 
 /* External Library Headers */
 #include <dbus/dbus.h>
+#include "safec_lib.h"
 
 /* Local Headers */
 #include "btrCore_bt_ifce.h"
@@ -130,7 +135,7 @@ btrCore_BTDBusConnectionFilter_cb (
     int             i32OpRet = -1;
     stBTDeviceInfo  lstBTDeviceInfo;
 
-    memset (&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
     lstBTDeviceInfo.i32RSSI = INT_MIN;
 
     //BTRCORELOG_ERROR ("agent filter activated....\n");
@@ -515,7 +520,7 @@ btrCore_BTAgentRequestConfirmation (
     int             i32OpRet    = -1;
     stBTDeviceInfo  lstBTDeviceInfo;
 
-    memset(&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
 
 
     if (!dbus_message_get_args(apDBusMsg, NULL, DBUS_TYPE_OBJECT_PATH, &lpcPath, DBUS_TYPE_UINT32, &ui32PassCode, DBUS_TYPE_INVALID)) {
@@ -573,7 +578,7 @@ btrCore_BTAgentAuthorize (
     int             i32OpRet    = -1;
     stBTDeviceInfo  lstBTDeviceInfo;
 
-    memset(&lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
+    MEMSET_S(&lstBTDeviceInfo, sizeof(stBTDeviceInfo), 0, sizeof(stBTDeviceInfo));
 
     if (!dbus_message_get_args(apDBusMsg, NULL, DBUS_TYPE_OBJECT_PATH, &lpcPath, DBUS_TYPE_STRING, &uuid, DBUS_TYPE_INVALID)) {
         BTRCORELOG_ERROR ("Invalid arguments for Authorize method");
@@ -1997,7 +2002,7 @@ BtrCore_BTGetPairedDeviceInfo (
     if (!gpDBusConn || (gpDBusConn != apBtConn) || !apBtAdapter || !pPairedDeviceInfo)
         return -1;
 
-    memset (pPairedDeviceInfo, 0, sizeof (stBTPairedDeviceInfo));
+    MEMSET_S(pPairedDeviceInfo, sizeof (stBTPairedDeviceInfo), 0, sizeof (stBTPairedDeviceInfo));
 
     dbus_error_init(&lDBusErr);
     DBusMessage* lpDBusReply = btrCore_BTSendMethodCall(apBtAdapter, "org.bluez.Adapter", "ListDevices");
@@ -2011,7 +2016,7 @@ BtrCore_BTGetPairedDeviceInfo (
 
         /* Update the paths of these devices */
         for ( i = 0; i < num; i++) {
-            strcpy(pPairedDeviceInfo->devicePath[i], paths[i]);
+            STRCPY_S(pPairedDeviceInfo->devicePath[i],sizeof(pPairedDeviceInfo->devicePath[0]), paths[i]);
         }
         dbus_message_unref(lpDBusReply);
     }
@@ -2019,14 +2024,14 @@ BtrCore_BTGetPairedDeviceInfo (
     for ( i = 0; i < num; i++) {
         lpDBusReply = btrCore_BTSendMethodCall(pPairedDeviceInfo->devicePath[i], "org.bluez.Device", "GetProperties");
         if (lpDBusReply != NULL) {
-            memset (&apstBTDeviceInfo, 0, sizeof(apstBTDeviceInfo));
+            MEMSET_S(&apstBTDeviceInfo, sizeof(apstBTDeviceInfo), 0, sizeof(apstBTDeviceInfo));
             if (0 != btrCore_BTParseDevice(lpDBusReply, &apstBTDeviceInfo)) {
                 BTRCORELOG_ERROR ("Parsing the device %s failed..\n", pPairedDeviceInfo->devicePath[i]);
                 dbus_message_unref(lpDBusReply);
                 return -1;
             }
             else {
-                memcpy (&pPairedDeviceInfo->deviceInfo[i], &apstBTDeviceInfo, sizeof(apstBTDeviceInfo));
+                MEMCPY_S(&pPairedDeviceInfo->deviceInfo[i],sizeof(pPairedDeviceInfo->deviceInfo[0]), &apstBTDeviceInfo, sizeof(apstBTDeviceInfo));
             }
         }
         dbus_message_unref(lpDBusReply);
@@ -2076,7 +2081,7 @@ BtrCore_BTGetPairedDevices (
 
     for ( i = 0; i < num; i++) {
         if (apcArrPairedDevPath[i]) {
-            strcpy(apcArrPairedDevPath[i], paths[i]);
+            STRCPY_S(apcArrPairedDevPath[i],sizeof(apcArrPairedDevPath[0]), paths[i]);
             rc = 0;
         }
     }
@@ -2295,7 +2300,7 @@ BtrCore_BTFindServiceSupported (
 
             // BTRCORELOG_ERROR ("Services: %s\n", value);
             if (apcDataString != NULL) {
-                strcpy(apcDataString, value);
+                strcpy(apcDataString, value); //TODO: Since apcDataString has different size
             }
 
             // lets strstr to see if "uuid value="<UUID>" is there
@@ -2350,13 +2355,13 @@ BtrCore_BTPerformAdapterOp (
 
     switch (aenBTAdpOp) {
         case enBTAdpOpFindPairedDev:
-            strcpy(deviceOpString, "FindDevice");
+            STRCPY_S(deviceOpString,sizeof(deviceOpString), "FindDevice");
             break;
         case enBTAdpOpCreatePairedDev:
-            strcpy(deviceOpString, "CreatePairedDevice");
+            STRCPY_S(deviceOpString,sizeof(deviceOpString), "CreatePairedDevice");
             break;
         case enBTAdpOpRemovePairedDev:
-            strcpy(deviceOpString, "RemoveDevice");
+            STRCPY_S(deviceOpString,sizeof(deviceOpString), "RemoveDevice");
             break;
         case enBTAdpOpUnknown:
         default:
@@ -2921,7 +2926,7 @@ BtrCore_BTSendReceiveMessages (
 
 
 int
-BtrCore_BTRegisterDevStatusUpdatecB (
+BtrCore_BTRegisterDevStatusUpdateCb (
     void*                               apBtConn,
     fPtr_BtrCore_BTDevStatusUpdate_cB   afpcBDevStatusUpdate,
     void*                               apUserData
@@ -2940,7 +2945,7 @@ BtrCore_BTRegisterDevStatusUpdatecB (
 
 
 int
-BtrCore_BTRegisterMediaStatusUpdatecB (
+BtrCore_BTRegisterMediaStatusUpdateCb (
     void*                                apBtConn, 
     fPtr_BtrCore_BTMediaStatusUpdate_cB  afpcBMediaStatusUpdate,
     void*                                apUserData
@@ -2951,7 +2956,7 @@ BtrCore_BTRegisterMediaStatusUpdatecB (
 
 
 int
-BtrCore_BTRegisterConnIntimationcB (
+BtrCore_BTRegisterConnIntimationCb (
     void*                       apBtConn,
     fPtr_BtrCore_BTConnIntim_cB afpcBConnIntim,
     void*                       apUserData
@@ -2970,7 +2975,7 @@ BtrCore_BTRegisterConnIntimationcB (
 
 
 int
-BtrCore_BTRegisterConnAuthcB (
+BtrCore_BTRegisterConnAuthCb (
     void*                       apBtConn,
     fPtr_BtrCore_BTConnAuth_cB  afpcBConnAuth,
     void*                       apUserData
@@ -2989,7 +2994,7 @@ BtrCore_BTRegisterConnAuthcB (
 
 
 int
-BtrCore_BTRegisterNegotiateMediacB (
+BtrCore_BTRegisterNegotiateMediaCb (
     void*                               apBtConn,
     const char*                         apBtAdapter,
     fPtr_BtrCore_BTNegotiateMedia_cB    afpcBNegotiateMedia,
@@ -3009,7 +3014,7 @@ BtrCore_BTRegisterNegotiateMediacB (
 
 
 int
-BtrCore_BTRegisterTransportPathMediacB (
+BtrCore_BTRegisterTransportPathMediaCb (
     void*                                   apBtConn,
     const char*                             apBtAdapter,
     fPtr_BtrCore_BTTransportPathMedia_cB    afpcBTransportPathMedia,
@@ -3029,7 +3034,7 @@ BtrCore_BTRegisterTransportPathMediacB (
 
 
 int
-BtrCore_BTRegisterMediaPlayerPathcB (
+BtrCore_BTRegisterMediaPlayerPathCb (
     void*                                   apBtConn,
     const char*                             apBtAdapter,
     fPtr_BtrCore_BTMediaPlayerPath_cB       afpcBTMediaPlayerPath,
@@ -3056,32 +3061,45 @@ BtrCore_BTDevMediaControl (
         return -1;
 
     switch (aenBTMediaOper) {
-    case enBTMediaPlay:
-        strcpy(mediaOper, "Play");
+    case enBTMediaCtrlPlay:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Play");
         break;
-    case enBTMediaPause:
-        strcpy(mediaOper, "Pause");
+    case enBTMediaCtrlPause:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Pause");
         break;
-    case enBTMediaStop:
-        strcpy(mediaOper, "Stop");
+    case enBTMediaCtrlStop:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Stop");
         break;
-    case enBTMediaNext:
-        strcpy(mediaOper, "Next");
+    case enBTMediaCtrlNext:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Next");
         break;
-    case enBTMediaPrevious:
-        strcpy(mediaOper, "Previous");
+    case enBTMediaCtrlPrevious:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Previous");
         break;
-    case enBTMediaFastForward:
-        strcpy(mediaOper, "FastForward");
+    case enBTMediaCtrlFastForward:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "FastForward");
         break;
-    case enBTMediaRewind:
-        strcpy(mediaOper, "Rewind");
+    case enBTMediaCtrlRewind:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Rewind");
         break;
-    case enBTMediaVolumeUp:
-        strcpy(mediaOper, "VolumeUp");
+    case enBTMediaCtrlVolumeUp:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "VolumeUp");
         break;
-    case enBTMediaVolumeDown:
-        strcpy(mediaOper, "VolumeDown");
+    case enBTMediaCtrlVolumeDown:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "VolumeDown");
+        break;
+	case enBTMediaCtrlEqlzrOff:
+	case enBTMediaCtrlEqlzrOn:
+	case enBTMediaCtrlShflOff:
+	case enBTMediaCtrlShflAllTracks:
+	case enBTMediaCtrlShflGroup:
+	case enBTMediaCtrlRptOff:
+	case enBTMediaCtrlRptSingleTrack:
+	case enBTMediaCtrlRptAllTracks:
+	case enBTMediaCtrlRptGroup:
+	case enBTMediaCtrlUnknown:
+	default:
+        STRCPY_S(mediaOper,sizeof(mediaOper), "Play");
         break;
     }
 

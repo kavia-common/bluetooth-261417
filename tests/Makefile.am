@@ -20,8 +20,8 @@ SUBDIRS =
 
 INCLUDE_FILES =
 
-AM_CPPFLAGS = -Wall -Werror -I${top_srcdir}/include
+AM_CPPFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/include/safec
 bin_PROGRAMS = btrCoreTest
 btrCoreTest_SOURCES = btrCore_test.c
-btrCoreTest_CFLAGS = $(INCLUDE_FILES) $(GLIB_CFLAGS)
-btrCoreTest_LDADD = $(top_builddir)/src/libbtrCore.la $(GLIB_LIBS)
+btrCoreTest_CFLAGS = $(INCLUDE_FILES) $(GLIB_CFLAGS) $(SAFEC_CFLAGS)
+btrCoreTest_LDADD = $(top_builddir)/src/libbtrCore.la $(GLIB_LIBS) $(SAFEC_LFLAGS)

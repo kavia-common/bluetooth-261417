@@ -35,6 +35,9 @@
  *       - org.bluez.GattCharacteristic1
  *
  */
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
 
 /* System Headers */
 #include <stdio.h>
@@ -48,6 +51,7 @@
 
 /* Interface lib Headers */
 #include "btrCore_logger.h"
+#include "safec_lib.h"
 
 /* Local Headers */
 #include "btrCore_le.h"
@@ -1135,7 +1139,7 @@ BTRCore_LE_AddGattServiceInfo (
                 current_pos = strchr(current_pos, ':');
             }
 
-            memset(lpBtLeGattSrvEpPath, '\0', BT_MAX_DEV_PATH_LEN);
+            MEMSET_S(lpBtLeGattSrvEpPath, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
             strncpy(lpBtLeGattSrvEpPath, apBtAdapter, strlen(apBtAdapter));
             strncat(lpBtLeGattSrvEpPath, "/dev_", (sizeof(lpBtLeGattSrvEpPath) - strlen(lpBtLeGattSrvEpPath) -1));
             strncat(lpBtLeGattSrvEpPath, lCurAdapterAddress, strlen(lCurAdapterAddress));
@@ -1707,7 +1711,7 @@ btrCore_LE_GattInfoCb (
 
                             if (!(pChar = btrCore_LE_FindGattCharacteristic(pService, apBtGattPath))) {
                                 char cFlags[BTR_MAX_GATT_CHAR_FLAGS][BT_MAX_UUID_STR_LEN];
-                                memset (cFlags, 0, sizeof(cFlags));
+                                MEMSET_S(cFlags, sizeof(cFlags), 0, sizeof(cFlags));
                                 pChar = &pService->astBTRGattChar[pService->ui16NumberOfGattChar];
                                 strncpy(pChar->charUuid, lBtUuid, BT_MAX_UUID_STR_LEN - 1 );
                                 strncpy(pChar->charPath, apBtGattPath, BTRCORE_MAX_STR_LEN - 1);
@@ -1767,7 +1771,7 @@ btrCore_LE_GattInfoCb (
 
                                 if (!(pDesc = btrCore_LE_FindGattDescriptor(pChar, apBtGattPath))) {
                                     char dFlags[BTR_MAX_GATT_DESC_FLAGS][BT_MAX_UUID_STR_LEN];
-                                    memset (dFlags, 0, sizeof(dFlags));
+                                    MEMSET_S(dFlags, sizeof(dFlags), 0, sizeof(dFlags));
                                     pDesc = &pChar->atBTRGattDesc[pChar->ui16NumberOfGattDesc];
                                     strncpy (pDesc->descUuid, lBtUuid, BT_MAX_UUID_STR_LEN - 1);
                                     strncpy(pDesc->descPath, apBtGattPath, BTRCORE_MAX_STR_LEN - 1);
@@ -1848,8 +1852,8 @@ btrCore_LE_GattInfoCb (
                                     stBTRCoreLeGattInfo lstBtrLeInfo;
                                     char value[BT_MAX_GATT_OP_DATA_LEN];
 
-                                    memset(value, '\0', BT_MAX_GATT_OP_DATA_LEN);
-                                    memset(&lstBtrLeInfo, 0, sizeof(stBTRCoreLeGattInfo));
+                                    MEMSET_S(value, BT_MAX_GATT_OP_DATA_LEN, '\0', BT_MAX_GATT_OP_DATA_LEN);
+                                    MEMSET_S(&lstBtrLeInfo, sizeof(stBTRCoreLeGattInfo), 0, sizeof(stBTRCoreLeGattInfo));
 
 
                                     aunBtOpIfceProp.enBtGattCharProp = enBTGattCPropValue;
@@ -1910,7 +1914,7 @@ btrCore_LE_GattInfoCb (
                 unBTOpIfceProp      aunBtOpIfceProp;
                 int                 i32value = 0;
 
-                memset (&lstBtrLeInfo, 0, sizeof(stBTRCoreLeGattInfo));
+                MEMSET_S(&lstBtrLeInfo, sizeof(stBTRCoreLeGattInfo), 0, sizeof(stBTRCoreLeGattInfo));
 
                 aunBtOpIfceProp.enBtDeviceProp = enBTDevPropSrvRslvd;
                 if (!BtrCore_BTGetProp (lpstlhBTRCoreLe->btIfceHdl, apBtGattPath, enBTDevice, aunBtOpIfceProp, (void*)&i32value)) {
