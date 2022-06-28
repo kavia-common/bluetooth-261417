@@ -19,7 +19,7 @@
 
 /*
  * @file btrCore_bt_ifce_.h
- * DBus layer abstraction for BT functionality
+ * DBus/GDBus layer abstraction for BT functionality
  */
 
 
@@ -109,6 +109,10 @@
  */
 #define BT_UUID_HFP_HS          "0000111e-0000-1000-8000-00805f9b34fb"
 
+/**
+ * @brief Bluetooth LE XBB 1 UUID
+ */
+#define BT_UUID_GATT_XBB_1      "00000a18-0000-1000-8000-00805f9b34fb"
 
 /**
  * @brief Bluetooth Media Codec SBC - Must be same as the Ifce
@@ -140,9 +144,9 @@
 #define BT_MEDIA_CODEC_PCM      0x00
 
 
-#define BT_MAX_NUM_GATT_SERVICE     4
-#define BT_MAX_NUM_GATT_CHAR        10
-#define BT_MAX_NUM_GATT_DESC        4
+#define BT_MAX_NUM_GATT_SERVICE     6
+#define BT_MAX_NUM_GATT_CHAR        24
+#define BT_MAX_NUM_GATT_DESC        6
 #define BT_MAX_GATT_OP_DATA_LEN     BT_MAX_STR_LEN * 3
 
 
@@ -313,6 +317,9 @@ typedef enum _enBTDeviceProp {
     enBTDevPropConnected,
     enBTDevPropVendor,
     enBTDevPropSrvRslvd,
+    enBTDevPropTrusted,
+    enBTDevPropBlocked,
+    enBTDevPropName,
     enBTDevPropUnknown
 } enBTDeviceProp;
 
@@ -649,7 +656,7 @@ typedef struct _stBTDeviceInfo {
     int             bConnected;
     int             bTrusted;
     int             bBlocked;
-    int             bServiceResolved;
+    int             bServicesResolved;
     unsigned short  ui16Vendor;
     unsigned short  ui16VendorSource;
     unsigned short  ui16Product;
@@ -657,6 +664,10 @@ typedef struct _stBTDeviceInfo {
     unsigned int    ui32Class;
     int             i32RSSI;
     unsigned short  ui16Appearance;
+    short           i16TxPower;
+    int             bLegacyPairing;
+    char            pcModalias[BT_MAX_STR_LEN];
+    char            pcAdapter[BT_MAX_STR_LEN];
     char            pcName[BT_MAX_STR_LEN];
     char            pcAddress[BT_MAX_STR_LEN];
     char            pcAlias[BT_MAX_STR_LEN];
@@ -779,6 +790,7 @@ typedef struct _stBTLeServData {
 } stBTLeServData;
 
 typedef struct _stBTLeCustomAdv {
+    char            BeaconName[BT_MAX_STR_LEN];                             /* Name of advertising packet : "XLESETUP-8713", etc. */
     char            pui8AdvertPath[BT_MAX_STR_LEN];                         /* Service Path */
     char            AdvertisementType[BT_MAX_STR_LEN];                      /* Type of advertising packet : "Broadcast"/"Peripheral" */
     char            ServiceUUID[BT_MAX_NUM_GATT_SERVICE][BT_MAX_STR_LEN];   /* List of the UUIDs of the services supported by the device */
@@ -810,27 +822,24 @@ typedef int (*fPtr_BtrCore_BTLeAdvertisementCb)(const char* apBtAdvPath, stBTLeC
  * @{
  */
 
-//callback to process connection requests:
-int (*p_ConnAuth_callback) ();
-
 /* Interfaces */
 
 /**
- * @brief This API Initializes the Bluetooth core and fetches DBus connection and returns a handle to the instance.
+ * @brief This API Initializes the Bluetooth core and fetches DBus/GDBus connection and returns a handle to the instance.
  *
  * This handle will be used in all future communication with the Bluetooth core.
  *
- * @retval Returns NULL if DBus connection establishment fails.
+ * @retval Returns NULL if DBus/GDBus connection establishment fails.
  */
 void* BtrCore_BTInitGetConnection (void);
 
 /**
- * @brief This API DeInitializes the Bluetooth core and releases the DBus connection.
+ * @brief This API DeInitializes the Bluetooth core and releases the DBus/GDBus connection.
  *
  * This handle will be used in all future communication with the Bluetooth core.
  * This function will release the memory allocated toBT Adapters  & BT agent.
  *
- * @param[in]  apBtConn   The Dbus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
+ * @param[in]  apBtConn   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
@@ -840,7 +849,7 @@ int   BtrCore_BTDeInitReleaseConnection (void* apBtConn);
 /**
  * @brief  Using this API, a default Path is assigned to the  Bluetooth Agent.
  *
- * @param[in]  apBtConn   The Dbus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
+ * @param[in]  apBtConn   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
  *
  * @return  assigned bluetooth agent path is returned.
  */
@@ -849,7 +858,7 @@ char* BtrCore_BTGetAgentPath (void* apBtConn);
 /**
  * @brief  Using this API the path assigned to the  Bluetooth Agent is released.
  *
- * @param[in]  apBtConn   The Dbus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
+ * @param[in]  apBtConn   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. NULL is valid for this API.
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
@@ -857,9 +866,9 @@ char* BtrCore_BTGetAgentPath (void* apBtConn);
 int   BtrCore_BTReleaseAgentPath (void* apBtConn);
 
 /**
- * @brief  using this API, DBus object path is registered with bluetooth agent path and current adapter's path.
+ * @brief  using this API, DBus/GDBus object path is registered with bluetooth agent path and current adapter's path.
  *
- * @param[in]  apBtConn       The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn       The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[in]  apBtAdapter    The current bluetooth Adapter path.
  * @param[in]  apBtAgentPath  The bluetooth agent path.
  * @param[in]  capabilities   Bluetooth core capabilities.
@@ -870,9 +879,9 @@ int   BtrCore_BTReleaseAgentPath (void* apBtConn);
 int   BtrCore_BTRegisterAgent (void* apBtConn, const char* apBtAdapter, const char* apBtAgentPath, const char *capabilities);
 
 /**
- * @brief  Using this API, DBus object path is unregistered with bluetooth agent path and current adapter's path.
+ * @brief  Using this API, DBus/GDBus object path is unregistered with bluetooth agent path and current adapter's path.
  *
- * @param[in]  apBtConn       The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn       The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[in]  apBtAdapter    The current bluetooth Adapter path.
  * @param[in]  apBtAgentPath  The bluetooth agent path.
  *
@@ -882,9 +891,9 @@ int   BtrCore_BTRegisterAgent (void* apBtConn, const char* apBtAdapter, const ch
 int   BtrCore_BTUnregisterAgent (void* apBtConn, const char* apBtAdapter, const char* apBtAgentPath);
 
 /**
- * @brief  This API obtains adapter list from Dbus object path.
+ * @brief  This API obtains adapter list from DBus/GDBus object path.
  *
- * @param[in]  apBtConn        The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn        The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[out] apBtNumAdapters Total number of bluetooth adapters available.
  * @param[out] apcArrBtAdapterPath  Array of bluetooth adapter paths.
  *
@@ -894,9 +903,9 @@ int   BtrCore_BTUnregisterAgent (void* apBtConn, const char* apBtAdapter, const 
 int   BtrCore_BTGetAdapterList (void* apBtConn, unsigned int *apBtNumAdapters, char* apcArrBtAdapterPath[BT_MAX_NUM_ADAPTERS]);
 
 /**
- * @brief  Using this API adapter path is fetched from Dbus object path.
+ * @brief  Using this API adapter path is fetched from DBus/GDBus object path.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Current bluetooth adapter whose path has to be fetched.
  *
@@ -907,7 +916,7 @@ char* BtrCore_BTGetAdapterPath (void* apBtConn, const char* apBtAdapter);
 /**
  * @brief  Using this API the path assigned to the current Bluetooth Adapter is released.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                               NULL is valid for this API.
  * @param[in]  apBtAdapter       Current bluetooth adapter whose path has to be released.
  *
@@ -920,7 +929,7 @@ int   BtrCore_BTReleaseAdapterPath (void* apBtConn, const char* apBtAdapter);
  * @brief  using this API, Bluetooth interface version is obtained from bluetooth daemon of the kernel
  * and default name "Bluez" is assigned as interface name.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                               NULL is valid for this API.
  * @param[out] apBtOutIfceName   Bluetooth interface name that has to be fetched.
  * @param[out] apBtOutVersion    Bluetooth interface version that has to be fetched.
@@ -933,12 +942,12 @@ int   BtrCore_BTGetIfceNameVersion (void* apBtConn, char* apBtOutIfceName, char*
 /**
  * @brief  This API gets different properties of different BT devices and services.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                               NULL is valid for this API.
  * @param[in] apcOpIfcePath      Bluetooth interface path.
  * @param[in] aenBtOpIfceType    Bluetooth interface type.
  * @param[in] aunBtOpIfceProp    Bluetooth interface property whose property value has to be fetched.
- * @param[out] apvVal            Property value which has to be fetched from Dbus iterator.
+ * @param[out] apvVal            Property value which has to be fetched from DBus/GDBus iterator.
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
@@ -948,12 +957,12 @@ int   BtrCore_BTGetProp (void* apBtConn, const char* apcOpIfcePath, enBTOpIfceTy
 /**
  * @brief  This API sets different properties of different BT devices and services.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                               NULL is valid for this API.
  * @param[in] apcOpIfcePath      Bluetooth interface path.
  * @param[in] aenBtOpIfceType    Bluetooth interface type.
  * @param[in] aunBtOpIfceProp    Bluetooth interface property whose property value has to be fetched.
- * @param[in] apvVal             Property value which has to be set to Dbus iterator.
+ * @param[in] apvVal             Property value which has to be set to DBus/GDBus iterator.
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
@@ -963,7 +972,7 @@ int   BtrCore_BTSetProp (void* apBtConn, const char* apcOpIfcePath, enBTOpIfceTy
 /**
  * @brief  This API is used to discover the Bluetooth adapter.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth adapter.
  * @param[in] apBtAgentPath     Bluetooth agent path.
@@ -976,7 +985,7 @@ int   BtrCore_BTStartDiscovery (void* apBtConn, const char* apBtAdapter, const c
 /**
  * @brief  This API is used to stop discovering Bluetooth adapter.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth adapter.
  * @param[in] apBtAgentPath     Bluetooth agent path.
@@ -989,7 +998,7 @@ int   BtrCore_BTStopDiscovery (void* apBtConn, const char* apBtAdapter, const ch
 /**
  * @brief  This API is used to discover the low energy  Bluetooth adapter.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth adapter.
  * @param[in] apBtAgentPath     Bluetooth agent path.
@@ -1002,7 +1011,7 @@ int   BtrCore_BTStartLEDiscovery (void* apBtConn, const char* apBtAdapter, const
 /**
  * @brief  This API is used to stop discovering low energy Bluetooth adapter.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                               NULL is valid for this API.
  * @param[in] apBtAdapter        Bluetooth adapter.
  * @param[in] apBtAgentPath      Bluetooth agent path.
@@ -1015,7 +1024,7 @@ int   BtrCore_BTStopLEDiscovery (void* apBtConn, const char* apBtAdapter, const 
 /**
  * @brief  This API is used to discover the Classic Bluetooth Devices.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth adapter.
  * @param[in] apBtAgentPath     Bluetooth agent path.
@@ -1028,7 +1037,7 @@ int   BtrCore_BTStartClassicDiscovery (void* apBtConn, const char* apBtAdapter, 
 /**
  * @brief  This API is used to stop discovering Classic Bluetooth Devices.
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                               NULL is valid for this API.
  * @param[in] apBtAdapter        Bluetooth adapter.
  * @param[in] apBtAgentPath      Bluetooth agent path.
@@ -1041,7 +1050,7 @@ int   BtrCore_BTStopClassicDiscovery (void* apBtConn, const char* apBtAdapter, c
 /**
  * @brief  This API fetches all the paired devices' paths and number of paired devices.
  *
- * @param[in]  apBtConn             The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in]  apBtConn             The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                                  NULL is valid for this API.
  * @param[in]  apBtAdapter          Bluetooth adapter.
  * @param[out] apui32PairedDevCnt   Number of paired devices that are found.
@@ -1055,7 +1064,7 @@ int   BtrCore_BTGetPairedDevices (void* apBtConn, const char* apBtAdapter, unsig
 /**
  * @brief  This API fetches all BT paired devices' device information.
  *
- * @param[in]  apBtConn            The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn            The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                 NULL is valid for this API.
  * @param[in]  apBtAdapter         Bluetooth adapter.
  * @param[out] pPairedDeviceInfo   A structure that fetches device information  of all the paired devices.
@@ -1068,7 +1077,7 @@ int   BtrCore_BTGetPairedDeviceInfo (void* apBtConn, const char* apBtAdapter, st
 /**
  * @brief  This API is used to discover the supported services and fetch the profiles of all those devices.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  * @param[in] apcDevPath       Bluetooth device path.
  * @param[out] pProfileList    A structure that fetches Profile information  of all the supported services.
@@ -1081,11 +1090,11 @@ int   BtrCore_BTDiscoverDeviceServices (void* apBtConn, const char* apcDevPath, 
 /**
  * @brief  This API is used to find all supported services and fetch the profiles of all those devices.
  *
- * @param[in]  apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in]  apcDevPath       Bluetooth device path.
  * @param[in]  apcSearchString  Usually, the UUID that has to be searched for.
- * @param[out] apcDataString    The actual string that is fetched from Dbus iterator which matches the provided UUID.
+ * @param[out] apcDataString    The actual string that is fetched from DBus/GDBus iterator which matches the provided UUID.
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropiate error code otherwise.
@@ -1095,7 +1104,7 @@ int   BtrCore_BTFindServiceSupported(void* apBtConn, const char* apcDevPath, con
 /**
  * @brief  This API is used to perform BT adapter operations.
  *
- * @param[in] apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in] apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth Adapter
  * @param[in] apBtAgentPath     BT agent path.
@@ -1110,7 +1119,7 @@ int   BtrCore_BTPerformAdapterOp (void* apBtConn, const char* apBtAdapter, const
 /**
  * @brief  This API is used to run device connectable command.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  * @param[in] apcDevPath       Bluetooth device path.
  *
@@ -1122,7 +1131,7 @@ int   BtrCore_BTIsDeviceConnectable (void* apBtConn, const char* apcDevPath);
 /**
  * @brief  This API is used to establish the connection with a BT device.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  * @param[in] apDevPath        Bluetooth device path.
  * @param[in] aenBTDevType     Bluetooth device type.
@@ -1135,7 +1144,7 @@ int   BtrCore_BTConnectDevice (void* apBtConn, const char* apDevPath, enBTDevice
 /**
  * @brief  This API is used to diconnect a BT device.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  * @param[in] apDevPath        Bluetooth device path.
  * @param[in] aenBTDevType     Bluetooth device type.
@@ -1148,7 +1157,7 @@ int   BtrCore_BTDisconnectDevice (void* apBtConn, const char* apDevPath, enBTDev
 /**
  * @brief  This API is used to Enable Enhanced Retransmission on all BT adapter.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  *
  * @return Returns the status of the operation.
@@ -1159,7 +1168,7 @@ int   BtrCore_BTEnableEnhancedRetransmissionMode (void* apstBtIfceHdl);
 /**
  * @brief  This API is used to Disable Enhanced Retransmission on all BT adapter.
  *
- * @param[in] apBtConn         The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn         The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                             NULL is valid for this API.
  *
  * @return Returns the status of the operation.
@@ -1170,7 +1179,7 @@ int   BtrCore_BTDisableEnhancedRetransmissionMode (void* apstBtIfceHdl);
 /**
  * @brief  This API is used to register a media device.
  *
- * @param[in] apBtConn                    The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn                    The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                        NULL is valid for this API.
  * @param[in] apBtAdapter                 Bluetooth device path.
  * @param[in] aenBTDevType                Device type.
@@ -1189,7 +1198,7 @@ int   BtrCore_BTRegisterMedia (void* apBtConn, const char* apBtAdapter, enBTDevi
 /**
  * @brief  This API is used to unregister the media device.
  *
- * @param[in] apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                              NULL is valid for this API.
  * @param[in] apBtAdapter       Bluetooth device path.
  * @param[in] aenBTDevType      Bluetooth device type.
@@ -1203,7 +1212,7 @@ int   BtrCore_BTUnRegisterMedia (void* apBtConn, const char* apBtAdapter, enBTDe
 /**
  * @brief  This API is used to acquire device data path.
  *
- * @param[in] apBtConn             The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in] apBtConn             The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                                 NULL is valid for this API.
  * @param[in] apcDevTransportPath  Bluetooth device transport path.
  * @param[out] dataPathFd          Data path file descriptor that has to be fetched.
@@ -1218,7 +1227,7 @@ int   BtrCore_BTAcquireDevDataPath (void* apBtConn, char* apcDevTransportPath, i
 /**
  * @brief  This API is used to release the acquired device data path.
  *
- * @param[in] apBtConn              The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn              The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                  NULL is valid for this API.
  * @param[in] apcDevTransportPath   Bluetooth device transport path.
  *
@@ -1230,7 +1239,7 @@ int   BtrCore_BTReleaseDevDataPath (void* apBtConn, char* apcDevTransportPath);
 /**
  * @brief  This API is used to release the acquired device data path.
  *
- * @param[in] apBtConn              The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in] apBtConn              The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                  NULL is valid for this API.
  * @param[in] aui32AckTOutms        Data write acknowledgment timeout
  *
@@ -1245,7 +1254,7 @@ int   BtrCore_BTSetDevDataAckTimeout (void* apBtConn, unsigned int aui32AckTOutm
 /**
  * @brief  A Path is assigned to Media player using  Bluetooth device path.
  *
- * @param[in]  apBtConn            The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn            The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                 NULL is valid for this API.
  * @param[in]  apBtDevPath         Bluetooth device path.
  *
@@ -1256,7 +1265,7 @@ char* BtrCore_BTGetMediaPlayerPath (void* apBtConn, const char* apBtDevPath);
 /**
  * @brief  This API is used to control the media device.
  *
- * @param[in]  apBtConn             The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn             The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                  NULL is valid for this API.
  * @param[in]  apmediaPlayerPath    Media player path.
  * @param[in]  aenBTMediaOper       Media operation that has to be performed.
@@ -1268,7 +1277,7 @@ int   BtrCore_BTDevMediaControl (void* apBtConn, const char* apmediaPlayerPath, 
 /**
  * @brief  This API is used to get the state of the BT device .
  *
- * @param[in]  apBtConn           The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                NULL is valid for this API.
  * @param[in]  apBtDataPath       Bt Data path.
  * @param[out] state              Transport state of the BT device.
@@ -1281,7 +1290,7 @@ int   BtrCore_BTGetTransportState (void* apBtConn, const char* apBtDataPath, voi
 /**
  * @brief  This API is used to get media player property value using the object path of BT device and media property.
  *
- * @param[in]  apBtConn           The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in]  apBtConn           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                                NULL is valid for this API.
  * @param[in]  apBtObjectPath     Bluetooth device path.
  * @param[in]  mediaProperty      Property of the Mediaplayer.
@@ -1295,7 +1304,7 @@ int   BtrCore_BTGetMediaPlayerProperty (void* apBtConn, const char* apBtObjectPa
 /**
  * @brief  This API is used to get the number of items in the current media folder.
  *
- * @param[in]  apBtConn            The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in]  apBtConn            The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                                 NULL is valid for this API.
  * @param[in]  apBtMediaPlayerPath Media Player path.
  * @param[out] aui32NumberOfItems  number of items.
@@ -1308,7 +1317,7 @@ int   BtrCore_BTGetMediaFolderNumberOfItems (void* apBtConn, const char* apBtMed
 /**
  * @brief  This API is used to set the media property of the BT device .
  *
- * @param[in]  apBtConn          The Dbus connection handle as returned by BtrCore_BTInitGetConnection. 
+ * @param[in]  apBtConn          The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection. 
  *                               NULL is valid for this API.
  * @param[in]  apBtAdapterPath   Blue tooth adapter path.
  * @param[in]  mediaProperty     Media Property that has to be set to BT device.
@@ -1322,7 +1331,7 @@ int   BtrCore_BTSetMediaProperty (void* apBtConn, const char* apBtAdapterPath, c
 /**
  * @brief  This API is used to retrieve the information about the track that is being played on BT media device.
  *
- * @param[in]  apBtConn                   The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn                   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                        NULL is valid for this API.
  * @param[in]  apBtmediaPlayerObjectPath  Object path of the BT media player.
  * @param[out] lpstBTMediaTrackInfo       Track information that has to be retrieved.
@@ -1335,7 +1344,7 @@ int   BtrCore_BTGetTrackInformation (void* apBtConn, const char* apBtmediaPlayer
 /**
  * @brief  This API is used to change from the current media folder path to another path.
  *
- * @param[in]  apBtConn                   The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn                   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                        NULL is valid for this API.
  * @param[in]  apBtmediaPlayerObjectPath  Object path of the BT media player.
  * @param[in]  apBtdestMediaFolderPath    Destination Folder path.
@@ -1348,7 +1357,7 @@ int   BtrCore_BTChangeMediaFolder (void* apstBtIfceHdl, const char* apBtmediaPla
 /**
  * @brief  This API is used to list the media items in the current folder.
  *
- * @param[in]  apBtConn                   The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn                   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                        NULL is valid for this API.
  * @param[in]  apBtmediaPlayerObjectPath  Object path of the BT media player.
  * @param[in]  apBtMediaFolderStartIndex  Starting index of the list.
@@ -1364,7 +1373,7 @@ int   BtrCore_BTSelectMediaFolderItems (void* apstBtIfceHdl, const char* apBtMed
 /**
  * @brief  This API is used to Play the mentioned media track.
  *
- * @param[in]  apBtConn                   The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn                   The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                        NULL is valid for this API.
  * @param[in]  apBtmediaItemObjectPath    Object path of the media Track.
  *
@@ -1391,29 +1400,31 @@ tBTMediaItemId BtrCore_BTGetCommonParentMediaItemId (tBTMediaItemId aBTcurrMedia
 /**
  * @brief  This API is used to invoke the bluez API advertisement method call RegisterAdvertisment
  *
- * @param[in]  apstBtIfceHdl           The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apstBtIfceHdl           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[in]  apBtAdapter             Bluetooth adapter
+ * @param[in]  apstBtAdvInfo             Customized Adv Information
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
  */
-int BtrCore_BTRegisterLeAdvertisement( void* apstBtIfceHdl, const char* apBtAdapter);
+int BtrCore_BTRegisterLeAdvertisement( void* apstBtIfceHdl, const char* apBtAdapter, stBTLeCustomAdv* apstBtAdvInfo);
 
 /**
  * @brief  This API is used to invoke the bluez API gatt service method call RegisterApplication
  *
- * @param[in]  apstBtIfceHdl           The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apstBtIfceHdl           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[in]  apBtAdapter             Bluetooth adapter
+ * @param[in]  stBTLeGattInfo          Ble Gatt service information
  *
  * @return Returns the status of the operation.
  * @retval Returns 0 on success, appropriate error code otherwise.
  */
-int BtrCore_BTRegisterLeGatt (void* apBtConn, const char* apBtAdapter);
+int BtrCore_BTRegisterLeGatt (void* apBtConn, const char* apBtAdapter, stBTLeGattInfo*);
 
 /**
  * @brief  This API is used to invoke the bluez API gatt service method call UnRegisterApplication
  *
- * @param[in]  apstBtIfceHdl           The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apstBtIfceHdl           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  * @param[in]  apBtAdapter             Bluetooth adapter
  *
  * @return Returns the status of the operation.
@@ -1424,7 +1435,7 @@ int BtrCore_BTUnRegisterLeGatt (void* apBtConn, const char* apBtAdapter);
 /**
  * @brief  This API is used to perform gatt services of the BT device .
  *
- * @param[in]  apBtConn           The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                NULL is valid for this API.
  * @param[in]  apBtLePath         LE Blue tooth device path.
  * @param[in]  aenBTOpIfceType    Bluetooth interface type.
@@ -1441,7 +1452,7 @@ int   BtrCore_BTPerformLeGattOp (void* apBtConn, const char* apBtLePath, enBTOpI
 /**
  * @brief  This API is used to read, write and dispatch BT device information.
  *
- * @param[in]  apBtConn                The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtConn                The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
  *                                     NULL is valid for this API.
  *
  * @return Returns the status of the operation.

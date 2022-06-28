@@ -84,7 +84,7 @@
 #define BT_MEDIA_SBC_HFP_AG_ENDPOINT        "/MediaEndpoint/SBC/HFP/AudioGateway"
 #define BT_MEDIA_PCM_HFP_HS_ENDPOINT        "/MediaEndpoint/PCM/HFP/Headset"
 
-#define BT_LE_GATT_SERVER_ENDPOINT          "/org/bluez/hci0/dev_XX_XX_XX_XX_XX_XX"
+#define BT_LE_GATT_SERVER_ENDPOINT          "/org/bluez/hci0/dev_FA_EB_DC_CD_BE_AF"     //High nibble descend F-A, Lower nibble ascend A-F
 #define BT_LE_GATT_SERVER_ADVERTISEMENT     "/LeGattAdvert"
 
 #define BT_BLUEZ_VERSION_5_45               "5.45"
@@ -6713,7 +6713,8 @@ BtrCore_BTAddTrackItemToPlayList (
 int
 BtrCore_BTRegisterLeAdvertisement (
     void*               apstBtIfceHdl,
-    const char*         apBtAdapter
+    const char*         apBtAdapter,
+    stBTLeCustomAdv*    apstBtAdvInfo
 ) {
     stBtIfceHdl*        pstlhBtIfce = NULL;
     DBusMessage*        lpDBusMsg = NULL;
@@ -6774,7 +6775,8 @@ BtrCore_BTRegisterLeAdvertisement (
 int
 BtrCore_BTRegisterLeGatt (
     void*               apstBtIfceHdl,
-    const char*         apBtAdapter
+    const char*         apBtAdapter,
+    stBTLeGattInfo*     apstBtLeGattInfo
 ) {
     stBtIfceHdl*        pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
     DBusMessage*        lpDBusMsg   = NULL;
@@ -9195,7 +9197,8 @@ btrCore_BTLeGattEndpointHandlerCb (
 
         BTRCORELOG_INFO ("leGatt: /LeEndpoint/Gatt - %s GetManagedObjects\n", lpcPath);
         BTRCORELOG_INFO("Number of gatt services%d\n", lpstBTLeGattInfo->nNumGattServices);
-        if (!strcmp(lpcPath, BT_LE_GATT_SERVER_ENDPOINT)) {
+        if (!strncmp(lpcPath, BT_LE_GATT_SERVER_ENDPOINT, strlen(BT_LE_GATT_SERVER_ENDPOINT)) ||
+            !strncmp(lpcPath, pstlhBtIfce->pcBTAdapterGattSrvEpPath, strlen(pstlhBtIfce->pcBTAdapterGattSrvEpPath))) {
             lpDBusReply = btrCore_BTRegisterGattService(apDBusConn, apDBusMsg, pstlhBtIfce, lpstBTLeGattInfo->astBTRGattService, lpstBTLeGattInfo->nNumGattServices);
             if (!lpDBusReply) {
                 BTRCORELOG_ERROR ("Can't Register Le Gatt Object Paths\n");

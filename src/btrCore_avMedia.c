@@ -34,13 +34,16 @@
 
 /* External Library Headers */
 //TODO: Remove all direct references to bluetooth headers
-#if defined(USE_BLUEZ5)
+#if defined(USE_BLUEZ5) || defined(USE_GDBUSBLUEZ5)
 #include <bluetooth/bluetooth.h>
 #endif
-#include <bluetooth/audio/a2dp-codecs.h>
+
 #if defined(USE_BLUEZ4)
+#include <stdint.h>
 #include <bluetooth/audio/ipc.h>
 #endif
+
+#include <bluetooth/audio/a2dp-codecs.h>
 
 /* Interface lib Headers */
 #include "btrCore_logger.h"
@@ -91,7 +94,7 @@
 
 #define BTR_SBC_BLOCK_LENGTH_16             BT_A2DP_BLOCK_LENGTH_16
 
-#elif defined(USE_BLUEZ5)
+#elif defined(USE_BLUEZ5) || defined(USE_GDBUSBLUEZ5)
 
 /* SBC Definitions */
 #define BTR_SBC_CHANNEL_MODE_MONO           SBC_CHANNEL_MODE_MONO

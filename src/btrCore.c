@@ -152,6 +152,7 @@ typedef struct _stBTRCoreHdl {
 /* Static Function Prototypes */
 static void btrCore_InitDataSt (stBTRCoreHdl* apsthBTRCore);
 static tBTRCoreDevId btrCore_GenerateUniqueDeviceID (const char* apcDeviceMac);
+static BOOLEAN btrCore_IsDevNameSameAsAddress(const stBTRCoreBTDevice *dev);
 static enBTRCoreDeviceClass btrCore_MapClassIDtoAVDevClass(unsigned int aui32ClassId);
 static enBTRCoreDeviceClass btrCore_MapServiceClasstoDevType(unsigned int aui32ClassId);
 static enBTRCoreDeviceClass btrCore_MapClassIDtoDevClass(unsigned int aui32ClassId);
@@ -175,12 +176,12 @@ static enBTRCoreRet btrCore_GetDeviceInfoKnown (stBTRCoreHdl* apsthBTRCore, tBTR
 static void btrCore_ShowSignalStrength (short strength);
 static unsigned int btrCore_BTParseUUIDValue (const char *pUUIDString, char* pServiceNameOut);
 static enBTRCoreDeviceState btrCore_BTParseDeviceState (const char* pcStateValue);
+#ifndef LE_MODE
 static eBTRCoreMedElementType btrCore_GetMediaElementType (eBTRCoreAVMElementType aeMediaElementType);
+#endif
 
 static enBTRCoreRet btrCore_RunTaskAddOp (GAsyncQueue* apRunTaskGAq, enBTRCoreTaskOp aenRunTaskOp, enBTRCoreTaskProcessType aenRunTaskPT, void* apvRunTaskInData);
 static enBTRCoreRet btrCore_OutTaskAddOp (GAsyncQueue* apOutTaskGAq, enBTRCoreTaskOp aenOutTaskOp, enBTRCoreTaskProcessType aenOutTaskPT, void* apvOutTaskInData);
-
-static BOOLEAN btrCore_IsDevNameSameAsAddress(const stBTRCoreBTDevice *dev);
 
 /* Local Op Threads Prototypes */
 static gpointer btrCore_RunTask (gpointer apsthBTRCore);
@@ -191,8 +192,9 @@ static int btrCore_BTAdapterStatusUpdateCb (enBTAdapterProp aeBtAdapterProp, stB
 static int btrCore_BTDeviceStatusUpdateCb (enBTDeviceType aeBtDeviceType, enBTDeviceState aeBtDeviceState, stBTDeviceInfo* apstBTDeviceInfo,  void* apUserData);
 static int btrCore_BTDeviceConnectionIntimationCb (enBTDeviceType  aeBtDeviceType, stBTDeviceInfo* apstBTDeviceInfo, unsigned int aui32devPassKey, unsigned char ucIsReqConfirmation, void* apUserData);
 static int btrCore_BTDeviceAuthenticationCb (enBTDeviceType  aeBtDeviceType, stBTDeviceInfo* apstBTDeviceInfo, void* apUserData);
-
+#ifndef LE_MODE
 static enBTRCoreRet btrCore_BTMediaStatusUpdateCb (stBTRCoreAVMediaStatusUpdate* apMediaStreamStatus, const char*  apBtdevAddr, void* apUserData);
+#endif
 static enBTRCoreRet btrCore_BTLeStatusUpdateCb (stBTRCoreLeGattInfo* apstBtrLeInfo, const char*  apcBtdevAddr, void* apvUserData);
 
 
@@ -324,6 +326,34 @@ btrCore_GenerateUniqueDeviceID (
     }
 
     return lBTRCoreDevId;
+}
+
+static BOOLEAN
+btrCore_IsDevNameSameAsAddress (
+    const stBTRCoreBTDevice *dev
+) {
+    const char *name = &dev->pcDeviceName[0];
+    const char *mac = &dev->pcDeviceAddress[0];
+
+    // comparing
+    //   "14:CB:65:F9:57:FC" with
+    //   "14-CB-65-F9-57-FC"
+    #define btrCore_ByteCompare(A) (name[A] == mac[A])
+
+    BOOLEAN same =
+      btrCore_ByteCompare(0) && btrCore_ByteCompare(1) &&
+      // skip 2
+      btrCore_ByteCompare(3) && btrCore_ByteCompare(4) &&
+      // skip 5
+      btrCore_ByteCompare(6) && btrCore_ByteCompare(7) &&
+      // skip 8
+      btrCore_ByteCompare(9) && btrCore_ByteCompare(10) &&
+      // skip 11
+      btrCore_ByteCompare(12) && btrCore_ByteCompare(13) &&
+      // skip 14
+      btrCore_ByteCompare(15) && btrCore_ByteCompare(16);
+
+    return same;
 }
 
 static enBTRCoreDeviceClass
@@ -628,6 +658,9 @@ btrCore_MapDevClassToDevType (
         //TODO: May be use should have AudioDeviceClass & LE DeviceClass 
         //      will help us to identify the device Type as LE
     }
+    else if (aenBTRCoreDevCl == enBTRCore_DC_XBB) {
+        lenBTRCoreDevType = enBTRCoreLE;
+    }
     else {
         lenBTRCoreDevType = enBTRCoreUnknown; 
     }
@@ -635,6 +668,7 @@ btrCore_MapDevClassToDevType (
     return lenBTRCoreDevType;
 }
 
+#ifndef LE_MODE
 static eBTRCoreMedElementType
 btrCore_GetMediaElementType (
     eBTRCoreAVMElementType  aeMediaElementType
@@ -669,6 +703,7 @@ btrCore_GetMediaElementType (
 
     return lenMedElementType;
 }
+#endif
 
 static void
 btrCore_ClearScannedDevicesList (
@@ -745,6 +780,11 @@ btrCore_AddDeviceToScannedDevicesArr (
             else if (lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_HID_1, NULL, 16) ||
                      lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_HID_2, NULL, 16)) {
                 lstFoundDevice.enDeviceType = enBTRCore_DC_HID_Keyboard;
+            }
+            else if ((lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_GATT_XBB_1, NULL, 16)) ||
+                     (lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_1, NULL, 16)) ||
+                     (lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_3, NULL, 16))) {
+                lstFoundDevice.enDeviceType = enBTRCore_DC_XBB;
             }
         }
     }
@@ -998,6 +1038,11 @@ btrCore_MapKnownDeviceListFromPairedDeviceInfo (
                          (knownDevicesArr[i_idx].stDeviceProfile.profile[j_idx].uuid_value == strtol(BTR_CORE_HID_2, NULL, 16))) {
                     knownDevicesArr[i_idx].enDeviceType = enBTRCore_DC_HID_Keyboard;
                 }
+                else if (knownDevicesArr[i_idx].stDeviceProfile.profile[j_idx].uuid_value == strtol(BTR_CORE_GATT_XBB_1, NULL, 16) ||
+                         knownDevicesArr[i_idx].stDeviceProfile.profile[j_idx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_1, NULL, 16)||
+                         knownDevicesArr[i_idx].stDeviceProfile.profile[j_idx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_3, NULL, 16)) {
+                    knownDevicesArr[i_idx].enDeviceType = enBTRCore_DC_XBB;
+                }
             }
         }
     }
@@ -1198,13 +1243,12 @@ btrCore_GetDeviceInfo (
     unsigned int            ui32NumOfDevices        = 0;
     unsigned int            ui32LoopIdx             = 0;
 
-
     if (!apsthBTRCore->numOfPairedDevices) {
         BTRCORELOG_DEBUG ("Possibly the list is not populated; like booted and connecting\n");
         btrCore_PopulateListOfPairedDevices(apsthBTRCore, apsthBTRCore->curAdapterPath);    /* Keep the list upto date */
     }
 
-
+#ifndef LE_MODE
     if (aenBTRCoreDevType != enBTRCoreLE) {
         ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
         lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
@@ -1215,6 +1259,65 @@ btrCore_GetDeviceInfo (
         lpstBTRCoreBTDeviceArr  = apsthBTRCore->stScannedDevicesArr;
         lpstBTRCoreDevStInfoArr = apsthBTRCore->stScannedDevStInfoArr;
     }
+#else
+    gboolean lbBatteryDevFound = FALSE;
+    gboolean pairedDevFound = FALSE;
+
+    for (ui32LoopIdx = 0; ui32LoopIdx < apsthBTRCore->numOfScannedDevices; ui32LoopIdx++) {
+        if (aBTRCoreDevId == apsthBTRCore->stScannedDevicesArr[ui32LoopIdx].tDeviceId) {
+            lpstBTRCoreBTDeviceArr = &apsthBTRCore->stScannedDevicesArr[ui32LoopIdx];
+            break;
+        }
+    }
+
+    /* Added the below if check to handle the case where we try to get the device info
+     * by using device index from btrCoreTest
+     */
+    if (aBTRCoreDevId < apsthBTRCore->numOfPairedDevices) {
+        lpstBTRCoreBTDeviceArr = &apsthBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+    }
+    else {
+        for (ui32LoopIdx = 0; ui32LoopIdx < apsthBTRCore->numOfPairedDevices; ui32LoopIdx++) {
+            if (aBTRCoreDevId == apsthBTRCore->stKnownDevicesArr[ui32LoopIdx].tDeviceId) {
+                lpstBTRCoreBTDeviceArr = &apsthBTRCore->stKnownDevicesArr[ui32LoopIdx];
+                pairedDevFound = TRUE;
+                break;
+            }
+        }
+    }
+
+    for (ui32LoopIdx = 0; (lpstBTRCoreBTDeviceArr != NULL) && (ui32LoopIdx < lpstBTRCoreBTDeviceArr->stDeviceProfile.numberOfService); ui32LoopIdx++) {
+        if (lpstBTRCoreBTDeviceArr->stDeviceProfile.profile[ui32LoopIdx].uuid_value == strtol(BTR_CORE_GATT_XBB_1, NULL, 16) ||
+            lpstBTRCoreBTDeviceArr->stDeviceProfile.profile[ui32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_1, NULL, 16) ||
+            lpstBTRCoreBTDeviceArr->stDeviceProfile.profile[ui32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_3, NULL, 16)) {
+            lbBatteryDevFound = TRUE;
+            break;
+        }
+    }
+
+
+    if ((aenBTRCoreDevType == enBTRCoreLE) && (lbBatteryDevFound == TRUE)) {
+        ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
+        lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
+        lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
+    }
+    else {
+        if((aenBTRCoreDevType == enBTRCoreUnknown) && (pairedDevFound == TRUE)) {
+           ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
+           lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
+           lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
+        }
+        else {
+           ui32NumOfDevices        = apsthBTRCore->numOfScannedDevices;
+           lpstBTRCoreBTDeviceArr  = apsthBTRCore->stScannedDevicesArr;
+           lpstBTRCoreDevStInfoArr = apsthBTRCore->stScannedDevStInfoArr;
+
+           if (lbBatteryDevFound == FALSE) {
+              aenBTRCoreDevType   = enBTRCoreUnknown;
+           }
+        }
+    }
+#endif
 
 
     if (!ui32NumOfDevices) {
@@ -1465,9 +1568,14 @@ btrCore_BTParseUUIDValue (
         else if (!strcasecmp(aUUID, BTR_CORE_HID_2)) {
             STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_HID_TEXT);
         }
+        else if (!strcasecmp(aUUID, BTR_CORE_GATT_XBB_1) || 
+                 !strcasecmp(aUUID, BTR_CORE_BATTERY_SERVICE_XBB_1) ||
+                 !strcasecmp(aUUID, BTR_CORE_BATTERY_SERVICE_XBB_3)) {
+            STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, BTR_CORE_GATT_XBB_TEXT);
+        }
         else {
             STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, "Not Identified");
-	    }
+        }
     }
     else {
         STRCPY_S(pServiceNameOut, BTRCORE_STR_LEN, "Not Identified");
@@ -2154,9 +2262,10 @@ btrCore_OutTask (
                                             bTriggerDevStatusChangeCb = TRUE;
                                         }
 
-                                        if ((enBTRCoreHID == lenBTRCoreDevType) &&
+                                        if (((enBTRCoreHID == lenBTRCoreDevType) || (enBTRCoreUnknown == lenBTRCoreDevType) || (enBTRCoreLE == lenBTRCoreDevType)) &&
                                             (((enBTRCoreDevStConnected == pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState) && (enBTRCoreDevStDisconnected == leBTDevState)) ||
                                              ((enBTRCoreDevStDisconnected == pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState) && (enBTRCoreDevStConnected == leBTDevState)))) {
+                                            BTRCORELOG_INFO ("leBTDevState = %d lenBTRCoreDevType =%d \n", leBTDevState,lenBTRCoreDevType);
                                             bTriggerDevStatusChangeCb = TRUE;
 
                                             if (strstr(pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].pcDeviceName, "Xbox")) {
@@ -2352,6 +2461,11 @@ btrCore_OutTask (
                                         else if (lpstBTRCoreBTDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_HID_1, NULL, 16) ||
                                                  lpstBTRCoreBTDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_HID_2, NULL, 16)) {
                                             lpstBTRCoreBTDevice->enDeviceType = enBTRCore_DC_HID_Keyboard;
+                                        }
+                                        else if ((lpstBTRCoreBTDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_GATT_XBB_1, NULL, 16)) ||
+                                                 (lpstBTRCoreBTDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_1, NULL, 16)) ||
+                                                 (lpstBTRCoreBTDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_3, NULL, 16))) {
+                                            lpstBTRCoreBTDevice->enDeviceType = enBTRCore_DC_XBB;
                                         }
                                     }
                                 }
@@ -2602,12 +2716,14 @@ BTRCore_Init (
     BTRCORELOG_DEBUG ("Adapter path %s - Adapter Address %s \n", pstlhBTRCore->curAdapterPath, pstlhBTRCore->curAdapterAddr);
 
 
+#ifndef LE_MODE
     /* Initialize BTRCore SubSystems - AVMedia/Telemetry..etc. */
     if (BTRCore_AVMedia_Init(&pstlhBTRCore->avMediaHdl, pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath) != enBTRCoreSuccess) {
         BTRCORELOG_ERROR ("Failed to Init AV Media Subsystem - enBTRCoreInitFailure\n");
         BTRCore_DeInit((tBTRCoreHandle)pstlhBTRCore);
         return enBTRCoreInitFailure;
     }
+#endif
 
     /* Initialize BTRCore SubSystems - LE Gatt profile. */
     if (BTRCore_LE_Init(&pstlhBTRCore->leHdl, pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath) != enBTRCoreSuccess) {
@@ -2637,10 +2753,12 @@ BTRCore_Init (
         BTRCore_DeInit((tBTRCoreHandle)pstlhBTRCore);
     }
 
+#ifndef LE_MODE
     if(BTRCore_AVMedia_RegisterMediaStatusUpdateCb(pstlhBTRCore->avMediaHdl, &btrCore_BTMediaStatusUpdateCb, pstlhBTRCore) != enBTRCoreSuccess) {
        BTRCORELOG_ERROR ("Failed to Register Media Status CB - enBTRCoreInitFailure\n");
        BTRCore_DeInit((tBTRCoreHandle)pstlhBTRCore);
     }
+#endif
 
     if(BTRCore_LE_RegisterStatusUpdateCb(pstlhBTRCore->leHdl, &btrCore_BTLeStatusUpdateCb, pstlhBTRCore) != enBTRCoreSuccess) {
        BTRCORELOG_ERROR ("Failed to Register LE Status CB - enBTRCoreInitFailure\n");
@@ -2743,10 +2861,12 @@ BTRCore_DeInit (
         lenBTRCoreRet = enBTRCoreFailure;
     }
 
+#ifndef LE_MODE
     if (pstlhBTRCore->avMediaHdl && (BTRCore_AVMedia_DeInit(pstlhBTRCore->avMediaHdl, pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath) != enBTRCoreSuccess)) {
         BTRCORELOG_ERROR ("Failed to DeInit AV Media Subsystem\n");
         lenBTRCoreRet = enBTRCoreFailure;
     }
+#endif
 
     if (pstlhBTRCore->curAdapterPath) {
         if (BtrCore_BTReleaseAdapterPath(pstlhBTRCore->connHdl, NULL)) {
@@ -2819,14 +2939,28 @@ BTRCore_RegisterAgent (
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
-    
-    if (iBTRCapMode == 1) {
-        STRCPY_S(capabilities, sizeof(capabilities), "DisplayOnly");
-    }
-    else {
-       STRCPY_S(capabilities, sizeof(capabilities), "NoInputNoOutput"); //default is no input no output
-    }
 
+    // 0 = DisplayOnly, 1 = DisplayYesNo, 2 = KeyboardOnly, 3 = NoInputNoOutput and 4 = KeyboardDisplay
+    switch (iBTRCapMode)
+    {
+    case 0:
+        STRCPY_S(capabilities, sizeof(capabilities), "DisplayOnly");
+        break;
+    case 1:
+        STRCPY_S(capabilities, sizeof(capabilities), "DisplayYesNo");
+        break;
+    case 2:
+        STRCPY_S(capabilities, sizeof(capabilities), "KeyboardOnly");
+        break;
+    case 4:
+        STRCPY_S(capabilities, sizeof(capabilities), "KeyboardDisplay");
+        break;
+    case 3:
+    default:
+        STRCPY_S(capabilities, sizeof(capabilities), "NoInputNoOutput");
+        break;
+    }
+    BTRCORELOG_TRACE("Registering Agent with capability : %s\n", capabilities);
 
     if (BtrCore_BTRegisterAgent(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, pstlhBTRCore->agentPath, capabilities) < 0) {
         BTRCORELOG_ERROR ("Agent registration ERROR occurred\n");
@@ -3431,6 +3565,7 @@ BTRCore_StartDiscovery (
             }
         }
     }
+#ifndef LE_MODE
     else if ((aenBTRCoreDevType == enBTRCoreSpeakers) || (aenBTRCoreDevType == enBTRCoreHeadSet) ||
              (aenBTRCoreDevType == enBTRCoreMobileAudioIn) || (aenBTRCoreDevType == enBTRCorePCAudioIn)) {
         if (BtrCore_BTStartClassicDiscovery(pstlhBTRCore->connHdl, pAdapterPath, pstlhBTRCore->agentPath)) {
@@ -3444,6 +3579,7 @@ BTRCore_StartDiscovery (
             }
         }
     }
+#endif
     else {
         if (BtrCore_BTStartDiscovery(pstlhBTRCore->connHdl, pAdapterPath, pstlhBTRCore->agentPath)) {
             return enBTRCoreDiscoveryFailure;
@@ -3486,12 +3622,14 @@ BTRCore_StopDiscovery (
             return enBTRCoreDiscoveryFailure;
         }
     }
+#ifndef LE_MODE
     else if ((aenBTRCoreDevType == enBTRCoreSpeakers) || (aenBTRCoreDevType == enBTRCoreHeadSet) ||
              (aenBTRCoreDevType == enBTRCoreMobileAudioIn) || (aenBTRCoreDevType == enBTRCorePCAudioIn)) {
         if (BtrCore_BTStopClassicDiscovery(pstlhBTRCore->connHdl, pAdapterPath, pstlhBTRCore->agentPath)) {
             return enBTRCoreDiscoveryFailure;
         }
     }
+#endif
     else {
         if (BtrCore_BTStopDiscovery(pstlhBTRCore->connHdl, pAdapterPath, pstlhBTRCore->agentPath)) {
             return enBTRCoreDiscoveryFailure;
@@ -3761,7 +3899,7 @@ BTRCore_FindDevice (
                                     pstlhBTRCore->agentPath,
                                     pstScannedDevice->pcDeviceAddress,
                                     enBTAdpOpFindPairedDev) < 0) {
-       // BTRCORELOG_ERROR ("device not found\n");
+        BTRCORELOG_ERROR ("device not found\n");
         return enBTRCoreFailure;
     }
 
@@ -4114,7 +4252,7 @@ BTRCore_GetDeviceConnected (
         lenBTRCoreRet = enBTRCoreFailure;
     }
 
-    BTRCORELOG_DEBUG ("Ret - %d : CurrState - %d\n", lenBTRCoreRet, lpstBTRCoreDevStateInfo->eDeviceCurrState);
+    BTRCORELOG_INFO ("Ret - %d : CurrState - %d\n", lenBTRCoreRet, lpstBTRCoreDevStateInfo->eDeviceCurrState);
     return lenBTRCoreRet;
 }
 
@@ -4247,6 +4385,7 @@ BTRCore_GetDeviceMediaInfo (
     enBTRCoreDeviceType     aenBTRCoreDevType,
     stBTRCoreDevMediaInfo*  apstBTRCoreDevMediaInfo
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore    = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4419,6 +4558,8 @@ BTRCore_GetDeviceMediaInfo (
     }
 
     g_free(lstBtrCoreMediaInfo.pstBtrCoreAVMCodecInfo);
+#endif
+
     return enBTRCoreSuccess;
 }
 
@@ -4433,6 +4574,7 @@ BTRCore_AcquireDeviceDataPath (
     int*                aidataWriteMTU,
     unsigned int*       apui32Delay
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4486,6 +4628,7 @@ BTRCore_AcquireDeviceDataPath (
     *aidataReadMTU  = lidataReadMTU;
     *aidataWriteMTU = lidataWriteMTU;
     *apui32Delay    = ui32Delay;
+#endif
 
     return enBTRCoreSuccess;
 }
@@ -4497,6 +4640,7 @@ BTRCore_ReleaseDeviceDataPath (
     tBTRCoreDevId       aBTRCoreDevId,
     enBTRCoreDeviceType aenBTRCoreDevType
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4535,6 +4679,7 @@ BTRCore_ReleaseDeviceDataPath (
         BTRCORELOG_ERROR ("AVMedia_ReleaseDataPath ERROR occurred\n");
         return enBTRCoreFailure;
     }
+#endif
 
     return enBTRCoreSuccess;
 }
@@ -4571,13 +4716,15 @@ BTRCore_MediaControl (
     enBTRCoreMediaCtrl      aenBTRCoreMediaCtrl,
     stBTRCoreMediaCtData*   apstBTRCoreMediaCData
 ) {
+    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
+
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
     stBTRCoreBTDevice*      pstKnownDevice      = NULL;
     stBTRCoreDevStateInfo*  lpstKnownDevStInfo  = NULL;
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
-    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
     BOOLEAN                 lbBTDeviceConnected = FALSE; 
     enBTRCoreAVMediaCtrl    lenBTRCoreAVMediaCtrl = 0;
@@ -4714,6 +4861,7 @@ BTRCore_MediaControl (
             BTRCORELOG_ERROR ("Media Play Control Failed!!!\n");
         }
     }
+#endif
 
     return lenBTRCoreRet;
 }
@@ -4725,6 +4873,7 @@ BTRCore_GetMediaTrackInfo (
     enBTRCoreDeviceType       aenBTRCoreDevType,
     stBTRCoreMediaTrackInfo*  apstBTMediaTrackInfo
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore    = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4767,6 +4916,7 @@ BTRCore_GetMediaTrackInfo (
         BTRCORELOG_ERROR ("AVMedia get media track information Failed!!!\n");
         return enBTRCoreFailure;
     }
+#endif
 
     return enBTRCoreSuccess;
 }
@@ -4779,6 +4929,7 @@ BTRCore_GetMediaElementTrackInfo (
     tBTRCoreMediaElementId  aBtrMediaElementId,
     stBTRCoreMediaTrackInfo*  apstBTMediaTrackInfo
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore    = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4791,22 +4942,22 @@ BTRCore_GetMediaElementTrackInfo (
 
 
     if (!hBTRCore) {
-	BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
-	return enBTRCoreNotInitialized;
+        BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
+        return enBTRCoreNotInitialized;
     }
 
     if (aBTRCoreDevId < 0) {
-	BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-	return enBTRCoreInvalidArg;
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
 
     if ((lenBTRCoreRet = btrCore_GetDeviceInfoKnown(pstlhBTRCore, aBTRCoreDevId, aenBTRCoreDevType,
-						    &lenBTDeviceType, &pstKnownDevice, &lpstKnownDevStInfo, &pDeviceAddress)) != enBTRCoreSuccess) {
-	BTRCORELOG_ERROR ("Failed to Get Device Information\n");
-	return lenBTRCoreRet;
+                                                    &lenBTDeviceType, &pstKnownDevice, &lpstKnownDevStInfo, &pDeviceAddress)) != enBTRCoreSuccess) {
+        BTRCORELOG_ERROR ("Failed to Get Device Information\n");
+        return lenBTRCoreRet;
     }
 
     if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
@@ -4816,13 +4967,14 @@ BTRCore_GetMediaElementTrackInfo (
 
 
     if (BTRCore_AVMedia_GetElementTrackInfo(pstlhBTRCore->avMediaHdl,
-				     pDeviceAddress,
-                                     aBtrMediaElementId,
-				     (stBTRCoreAVMediaTrackInfo*)apstBTMediaTrackInfo) != enBTRCoreSuccess)  {
-	BTRCORELOG_ERROR ("AVMedia get media track information Failed!!!\n");
-	return enBTRCoreFailure;
+                                            pDeviceAddress,
+                                            aBtrMediaElementId,
+                                            (stBTRCoreAVMediaTrackInfo*)apstBTMediaTrackInfo) != enBTRCoreSuccess)  {
+        BTRCORELOG_ERROR ("AVMedia get media track information Failed!!!\n");
+        return enBTRCoreFailure;
     }
 
+#endif
     return enBTRCoreSuccess;
 }
 
@@ -4835,6 +4987,7 @@ BTRCore_GetMediaPositionInfo (
     enBTRCoreDeviceType         aenBTRCoreDevType,
     stBTRCoreMediaPositionInfo* apstBTMediaPositionInfo
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4878,6 +5031,7 @@ BTRCore_GetMediaPositionInfo (
         return enBTRCoreFailure;
     }
 
+#endif
     return enBTRCoreSuccess;
 }
 
@@ -4891,6 +5045,7 @@ BTRCore_GetMediaProperty (
     const char*             mediaPropertyKey,
     void*                   mediaPropertyValue
 ) {
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4935,6 +5090,7 @@ BTRCore_GetMediaProperty (
         return enBTRCoreFailure;
     }
 
+#endif
     return enBTRCoreSuccess;
 }
 
@@ -4947,6 +5103,9 @@ BTRCore_SelectMediaElement (
     enBTRCoreDeviceType     aenBTRCoreDevType,
     eBTRCoreMedElementType  aenBTRCoreMedElementType
 ) {
+    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
+
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
@@ -4954,7 +5113,6 @@ BTRCore_SelectMediaElement (
     stBTRCoreDevStateInfo*  lpstKnownDevStInfo  = NULL;
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
     eBTRCoreAVMElementType  lAVMediaElementType = eBTRCoreAVMETypeUnknown;
-    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
     char                    isPlayable          = 0;
 
     if (!hBTRCore) {
@@ -5034,6 +5192,8 @@ BTRCore_SelectMediaElement (
     }
 
     (void)lAVMediaElementType;
+#endif
+
     return lenBTRCoreRet;
 }
 
@@ -5049,13 +5209,15 @@ BTRCore_GetMediaElementList (
     eBTRCoreMedElementType          aenBTRCoreMedElementType,
     stBTRCoreMediaElementInfoList*  apstMediaElementListInfo
 ) {
+    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
+
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
     stBTRCoreBTDevice*      pstKnownDevice      = NULL;
     stBTRCoreDevStateInfo*  lpstKnownDevStInfo  = NULL;
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
-    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
     stBTRCoreAVMediaElementInfoList  lpstAVMediaElementInfoList;
 
@@ -5109,6 +5271,7 @@ BTRCore_GetMediaElementList (
 
     MEMCPY_S(apstMediaElementListInfo,sizeof(stBTRCoreMediaElementInfoList), &lpstAVMediaElementInfoList, sizeof(stBTRCoreMediaElementInfoList));
 
+#endif
     return lenBTRCoreRet;
 }
 
@@ -5120,13 +5283,15 @@ BTRCore_SetMediaElementActive (
     enBTRCoreDeviceType     aenBTRCoreDevType,
     eBTRCoreMedElementType  aenBTRCoreMedElementType
 ) {
+    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
+
+#ifndef LE_MODE
     stBTRCoreHdl*           pstlhBTRCore        = NULL;
 
     const char*             pDeviceAddress      = NULL;
     stBTRCoreBTDevice*      pstKnownDevice      = NULL;
     stBTRCoreDevStateInfo*  lpstKnownDevStInfo  = NULL;
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
-    enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
     char                    isPlayable          = 0;
     
     if (!hBTRCore) {
@@ -5176,7 +5341,7 @@ BTRCore_SetMediaElementActive (
              // TODO
     }
 
-
+#endif
     return lenBTRCoreRet;
 }
 
@@ -5196,10 +5361,11 @@ BTRCore_GetLEProperty (
     }
 
     stBTRCoreHdl*         pstlhBTRCore   = (stBTRCoreHdl*)hBTRCore;
-    stBTRCoreBTDevice*    pstScannedDev  = NULL;
     tBTRCoreDevId         ltBTRCoreDevId = 0;
     int                   i32LoopIdx     = 0;
 
+#ifndef LE_MODE
+    stBTRCoreBTDevice*  pstScannedDev  = NULL;
     if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
        pstScannedDev  = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
     }
@@ -5222,6 +5388,31 @@ BTRCore_GetLEProperty (
     }
 
     BTRCORELOG_DEBUG ("Get LE Property for Device : %s\n", pstScannedDev->pcDeviceName);
+#else
+    stBTRCoreBTDevice*  pstKnownDev  = NULL;
+    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+       pstKnownDev  = &pstlhBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+    }
+    else {
+       for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+           if (aBTRCoreDevId == pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+              pstKnownDev  = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+              break;
+           }
+       }
+    }
+
+    if (pstKnownDev) {
+        ltBTRCoreDevId = pstKnownDev->tDeviceId;
+    }
+
+    if (!pstKnownDev || !ltBTRCoreDevId) {
+       BTRCORELOG_ERROR ("Failed to find device in paired devices list\n");
+       return enBTRCoreDeviceNotFound;
+    }
+
+    BTRCORELOG_DEBUG ("Get LE Property for Device : %s\n", pstKnownDev->pcDeviceName);
+#endif
     BTRCORELOG_DEBUG ("LE DeviceID  %llu\n", ltBTRCoreDevId);
 
     enBTRCoreLEGattProp  lenBTRCoreLEGattProp = enBTRCoreLEGPropUnknown;
@@ -5286,10 +5477,11 @@ BTRCore_PerformLEOp (
     }
 
     stBTRCoreHdl*       pstlhBTRCore   = (stBTRCoreHdl*)hBTRCore;
-    stBTRCoreBTDevice*  pstScannedDev  = NULL;
     tBTRCoreDevId       ltBTRCoreDevId = 0;
     int                 i32LoopIdx     = 0;
 
+#ifndef LE_MODE
+    stBTRCoreBTDevice*    pstScannedDev  = NULL;
     if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
        pstScannedDev  = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
     }
@@ -5317,6 +5509,39 @@ BTRCore_PerformLEOp (
     }
 
     BTRCORELOG_DEBUG ("Perform LE Op for Device : %s\n", pstScannedDev->pcDeviceName);
+#else
+    stBTRCoreBTDevice* pstKnownDev  = NULL;
+
+    if (pstlhBTRCore->numOfPairedDevices) {
+        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+            pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+        }
+        else {
+            for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+                if (aBTRCoreDevId == pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+                    pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+                    break;
+                }
+            }
+        }
+    }
+
+    if (pstKnownDev) {
+        ltBTRCoreDevId = pstKnownDev->tDeviceId;
+    }
+
+    if (!pstKnownDev || !ltBTRCoreDevId) {
+        BTRCORELOG_ERROR ("Failed to find device in Paired devices list\n");
+        return enBTRCoreDeviceNotFound;
+    }
+
+    if (!pstKnownDev->bDeviceConnected) {
+        BTRCORELOG_ERROR ("Le Device is not connected, Please connect and perform LE method operation\n");
+        return enBTRCoreDeviceNotFound;
+    }
+
+    BTRCORELOG_DEBUG ("Perform LE Op for Device : %s\n", pstKnownDev->pcDeviceName);
+#endif
     BTRCORELOG_DEBUG ("LE DeviceID  %llu\n", ltBTRCoreDevId);
 
     enBTRCoreLEGattOp  lenBTRCoreLEGattOp = enBTRCoreLEGOpUnknown;
@@ -5412,16 +5637,17 @@ BTRCore_GetPropertyValue (
 }
 
 enBTRCoreRet
-BTRCore_SetAdvertisementType (
+BTRCore_SetAdvertisementInfo (
     tBTRCoreHandle hBTRCore,
-    char*          aAdvtType
+    char*          aAdvtType,
+    char*          aAdvtBeaconName
 ) {
     stBTRCoreHdl* pstlhBTRCore = NULL;
     enBTRCoreRet    lenBTRCoreRet = enBTRCoreFailure;
 
-    if ((NULL != hBTRCore) && ( NULL != aAdvtType)) {
+    if ((NULL != hBTRCore) && ( NULL != aAdvtType) && ( NULL != aAdvtBeaconName)) {
         pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
-        lenBTRCoreRet = BTRCore_LE_SetAdvertisementType(pstlhBTRCore->leHdl, aAdvtType);
+        lenBTRCoreRet = BTRCore_LE_SetAdvertisementInfo(pstlhBTRCore->leHdl, aAdvtType, aAdvtBeaconName);
     }
 
     return lenBTRCoreRet;
@@ -5499,6 +5725,24 @@ BTRCore_SetServiceInfo (
 }
 
 enBTRCoreRet
+BTRCore_RemoveServiceInfo(
+    tBTRCoreHandle  hBTRCore,
+    char*           aUUID
+) {
+    stBTRCoreHdl*   pstlhBTRCore = NULL;
+    enBTRCoreRet    lenBTRCoreRet = enBTRCoreFailure;
+    int             lNumGattServices = 0;
+
+    if ((NULL != hBTRCore) && (NULL != aUUID)) {
+        pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+        if (NULL != BTRCore_LE_RemoveGattServiceInfo(pstlhBTRCore->leHdl, pstlhBTRCore->curAdapterPath, aUUID, &lNumGattServices)) {
+            lenBTRCoreRet = enBTRCoreSuccess;
+        }
+    }
+    return lenBTRCoreRet;
+}
+
+enBTRCoreRet
 BTRCore_SetGattInfo (
     tBTRCoreHandle  hBTRCore,
     char*           aParentUUID,
@@ -5548,7 +5792,7 @@ BTRCore_SetPropertyValue (
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
-    if (BTRCore_LE_SetPropertyValue(pstlhBTRCore->leHdl, aUUID, aValue, aElement)) {
+    if (!BTRCore_LE_SetPropertyValue(pstlhBTRCore->leHdl, aUUID, aValue, aElement)) {
         BTRCORELOG_ERROR("Set Gatt Property value - FAILED\n");
         return enBTRCoreFailure;
     }
@@ -5725,7 +5969,8 @@ btrCore_BTAdapterStatusUpdateCb (
         return -1;
     }
 
-    lstAdapterInfo.adapter_number = atoi(apstBTAdapterInfo->pcPath+pathlen-1);
+    memset(&lstAdapterInfo, 0, sizeof(stBTRCoreAdapter));
+    lstAdapterInfo.adapter_number = atoi(apstBTAdapterInfo->pcPath + pathlen-1);
 
     BTRCORELOG_DEBUG ("adapter number = %d, path = %s, discovering = %d\n",
             lstAdapterInfo.adapter_number, apstBTAdapterInfo->pcPath, apstBTAdapterInfo->bDiscovering);
@@ -5983,6 +6228,20 @@ btrCore_BTDeviceConnectionIntimationCb (
                 }
             }
         }   
+#ifdef LE_MODE
+        else if ((lenBTRCoreDevType == enBTRCoreMobileAudioIn) || (lenBTRCoreDevType == enBTRCorePCAudioIn) || (lenBTRCoreDevType == enBTRCoreUnknown)) {
+            if (lpstlhBTRCore->fpcBBTRCoreConnIntim) {
+                if ((lpstlhBTRCore->fpcBBTRCoreConnIntim(&lpstlhBTRCore->stConnCbInfo, &i32DevConnIntimRet, lpstlhBTRCore->pvcBConnIntimUserData) == enBTRCoreSuccess) && (i32DevConnIntimRet == 1)) {
+                    //TODO: Triggering Outgoing callbacks from Incoming callbacks..aaaaaaaahhhh not a good idea
+                    int i32KnownDevIdx   = -1;
+                    if ((i32KnownDevIdx = btrCore_AddDeviceToKnownDevicesArr(lpstlhBTRCore, apstBTDeviceInfo)) != -1) {
+                        MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stKnownDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stKnownDevice), &lpstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx], sizeof(stBTRCoreBTDevice));
+                        BTRCORELOG_INFO ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d Unique DevID = %lld\n", i32KnownDevIdx, lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId);
+                    }
+                }
+            }
+        }
+#endif
         else {
             i32DevConnIntimRet = 1; // SM - hack to allow incoming pairing request for LE devices/characteristics with secure write/read
         }
@@ -6082,6 +6341,7 @@ btrCore_BTDeviceAuthenticationCb (
 }
 
 
+#ifndef LE_MODE
 static enBTRCoreRet
 btrCore_BTMediaStatusUpdateCb (
     stBTRCoreAVMediaStatusUpdate*   apMediaStreamStatus,
@@ -6209,6 +6469,7 @@ btrCore_BTMediaStatusUpdateCb (
 
     return lenBTRCoreRet;
 }
+#endif
 
 
 static enBTRCoreRet
@@ -6226,6 +6487,8 @@ btrCore_BTLeStatusUpdateCb (
     const char*             pDeviceName         = NULL;
     tBTRCoreDevId           lBTRCoreDevId       = 0;
     stBTRCoreDevStatusCBInfo lstDevStatusCbInfo;
+    int  i32LoopIdx  = -1;
+    gboolean BatteryDevFound = FALSE;
 
 
     if (!apstBtrLeInfo || !apcBtdevAddr || !apvUserData) {
@@ -6247,7 +6510,21 @@ btrCore_BTLeStatusUpdateCb (
 
     lstDevStatusCbInfo.deviceId             = lBTRCoreDevId;
     lstDevStatusCbInfo.eDeviceType          = enBTRCoreLE;
-    lstDevStatusCbInfo.eDeviceClass         = lpstScannedDevice->enDeviceType;
+
+    for (i32LoopIdx = 0; i32LoopIdx < lpstScannedDevice->stDeviceProfile.numberOfService; i32LoopIdx++) {
+        if (lpstScannedDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_GATT_XBB_1, NULL, 16) ||
+            lpstScannedDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_1, NULL, 16) ||
+            lpstScannedDevice->stDeviceProfile.profile[i32LoopIdx].uuid_value == strtol(BTR_CORE_BATTERY_SERVICE_XBB_3, NULL, 16)) {
+            lstDevStatusCbInfo.eDeviceClass = enBTRCore_DC_XBB;
+            BatteryDevFound = TRUE;
+            break;
+        }
+    }
+
+    if (!BatteryDevFound) {
+        lstDevStatusCbInfo.eDeviceClass= lpstScannedDevice->enDeviceType;
+    }
+
     lstDevStatusCbInfo.ui32DevClassBtSpec   = lpstScannedDevice->ui32DevClassBtSpec;
     lstDevStatusCbInfo.isPaired             = 0;   
     lstDevStatusCbInfo.eDevicePrevState     = lpstScannedDevStInfo->eDeviceCurrState;
@@ -6313,29 +6590,4 @@ btrCore_BTLeStatusUpdateCb (
     return lenBTRCoreRet;
 }
 
-BOOLEAN btrCore_IsDevNameSameAsAddress(const stBTRCoreBTDevice *dev)
-{
-    const char *name = &dev->pcDeviceName[0];
-    const char *mac = &dev->pcDeviceAddress[0];
-
-    // comparing
-    //   "14:CB:65:F9:57:FC" with
-    //   "14-CB-65-F9-57-FC"
-    #define btrCore_ByteCompare(A) (name[A] == mac[A])
-
-    BOOLEAN same =
-      btrCore_ByteCompare(0) && btrCore_ByteCompare(1) &&
-      // skip 2
-      btrCore_ByteCompare(3) && btrCore_ByteCompare(4) &&
-      // skip 5
-      btrCore_ByteCompare(6) && btrCore_ByteCompare(7) &&
-      // skip 8
-      btrCore_ByteCompare(9) && btrCore_ByteCompare(10) &&
-      // skip 11
-      btrCore_ByteCompare(12) && btrCore_ByteCompare(13) &&
-      // skip 14
-      btrCore_ByteCompare(15) && btrCore_ByteCompare(16);
-
-    return same;
-}
 /* End of File */

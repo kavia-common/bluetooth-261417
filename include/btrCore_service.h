@@ -102,6 +102,14 @@ includes information for query of available services
 #define BTR_CORE_HID_1                 "0x1812"
 #define BTR_CORE_HID_2                 "0x1124"
 
+#define BTR_CORE_GATT_XBB_TEXT  "Xbb"
+#define BTR_CORE_GATT_XBB_1     "0x0a18"
+
+#define BTR_CORE_BATTERY_SERVICE_XBB_1 "0xd6ee"
+#define BTR_CORE_BATTERY_SERVICE_XBB_2 "0xe3bd"
+#define BTR_CORE_BATTERY_SERVICE_XBB_3 "0xd41d"
+
+
 /* @} */ // End of group BLUETOOTH_TYPES
 
 #endif // __BTR_CORE_SERVICE_H__

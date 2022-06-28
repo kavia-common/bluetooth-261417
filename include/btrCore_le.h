@@ -160,15 +160,16 @@ enBTRCoreRet BtrCore_LE_PerformGattOp (tBTRCoreLeHdl hBTRCoreLe, tBTRCoreDevId a
 enBTRCoreRet BTRCore_LE_StartAdvertisement(tBTRCoreLeHdl hBTRCoreLe, void* apBtConn, const char* apBtAdapter);
 
 /**
- * @brief  This API is used to store the advertisement type supported by device 
+ * @brief  This API is used to store the advertisement type & name supported by device 
  *
  * @param[in]  hBTRCoreLe               Handle to bluetooth low energy device interface.
  * @param[in]  aAdvtType                Advertisement type 
+ * @param[in]  aAdvtBeaconName          Advertisement name
  *
  * @return  Returns the status of the operation.
  * @retval  Returns enBTRCoreSuccess on success, appropiate error code otherwise.
  */
-enBTRCoreRet BTRCore_LE_SetAdvertisementType(tBTRCoreLeHdl hBTRCoreLe, char* aAdvtType);
+enBTRCoreRet BTRCore_LE_SetAdvertisementInfo(tBTRCoreLeHdl hBTRCoreLe, char* aAdvtType, char* aAdvtBeaconName);
 
 /**
  * @brief  This API is used to store the UUIDs that would be advertised by the device during the advertisement
@@ -231,6 +232,18 @@ enBTRCoreRet BTRCore_LE_StopAdvertisement(tBTRCoreLeHdl hBTRCoreLe, void* apBtCo
  * @retval  Returns NULL on failure, appropiate address otherwise.
  */
 int* BTRCore_LE_AddGattServiceInfo(tBTRCoreLeHdl hBTRCoreLe, const char* apBtAdapter, char* aBtdevAddr, char* aUUID, BOOLEAN aServiceType, int *aNumGattServices);
+
+/**
+ * @brief  This API is used to remove service info for the advertisement
+ *
+ * @param[in]  hBTRCoreLe               Handle to bluetooth low energy device interface.
+ * @param[in]  aUUID                    UUID of the service to remove
+ * @param[out] aNumGattServices         Returns number of gatt services
+ *
+ * @return  Returns the pointer to the service overwritten by last service
+ * @retval  Returns NULL on failure, appropiate address otherwise.
+ */
+int* BTRCore_LE_RemoveGattServiceInfo(tBTRCoreLeHdl hBTRCoreLe, const char* apBtAdapter, char* aUUID, int *aNumGattServices);
 
 /**
  * @brief  This API is used to add gatt characteristic info for the advertisement

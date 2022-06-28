@@ -48,13 +48,14 @@ AC_PROG_CC
 AC_CHECK_HEADERS([stdlib.h unistd.h])
 
 PKG_CHECK_MODULES([DBUS], [dbus-1])
-PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.32.0])
+
 
 BTR_CORE_SRC="src"
 BTR_CORE_TEST="tests"
 BTR_CORE_LOGGER_LIBS=" "
 BTR_IFCE_DBUS_BLUEZ4=" "
 BTR_IFCE_DBUS_BLUEZ5=" "
+BTR_IFCE_GDBUS_BLUEZ5=" "
 LIBSYSWRAPPER_FLAG=" "
 IS_LIBSYSWRAPPER_ENABLED=" "
 
@@ -64,26 +65,44 @@ AC_TYPE_SIZE_T
 
 # Check Btr-ifce
 AC_ARG_ENABLE(btr-ifce,
-              AS_HELP_STRING([--enable-btr-ifce], [Use bluez4/bluez5/custom]),
+              AS_HELP_STRING([--enable-btr-ifce], [Use bluez4/bluez5/gdbus_bluez5/custom]),
               [
                 case "${enableval}" in
                     bluez4) have_bluez4="yes";;
                     bluez5) have_bluez5="yes";;
+                    gdbus_bluez5) have_gdbusbluez5="yes";;
                     *) AC_MSG_ERROR([bad value ${enableval} for --enable-btr-ifce]) ;;
                 esac
               ] ,
               [have_bluez4="yes"])
 
 AS_IF([test "x$have_bluez4" = "xyes"], [
+    PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.32.0])
     AC_DEFINE(USE_BLUEZ4, 1, [Build with bluez4 support])
 ], [])
 
 AS_IF([test "x$have_bluez5" = "xyes"], [
+    PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.32.0])
     AC_DEFINE(USE_BLUEZ5, 1, [Build with bluez5 support])
+], [])
+
+AS_IF([test "x$have_gdbusbluez5" = "xyes"], [
+    PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.58.0])
+    PKG_CHECK_MODULES([GIO], [gio-2.0 >= 2.58.0])
+    PKG_CHECK_MODULES([GIO_UNIX], [gio-unix-2.0 >= 2.58.0])
+	PKG_CHECK_MODULES([FFI], [libffi >= 3.0.0])
+    AC_PATH_PROG(GDBUS_CODEGEN, [gdbus-codegen], [])
+
+    AS_IF([test "x$GDBUS_CODEGEN" = "x"], [
+        AC_MSG_ERROR([Could not find gdbus-codegen])
+    ])
+
+    AC_DEFINE(USE_GDBUSBLUEZ5, 1, [Build with GDBus bluez5 support])
 ], [])
 
 AM_CONDITIONAL([BTR_IFCE_DBUS_BLUEZ4], [test x$have_bluez4 = xyes])
 AM_CONDITIONAL([BTR_IFCE_DBUS_BLUEZ5], [test x$have_bluez5 = xyes])
+AM_CONDITIONAL([BTR_IFCE_GDBUS_BLUEZ5], [test x$have_gdbusbluez5 = xyes])
 
 AC_ARG_ENABLE([libsyswrapper],
         AS_HELP_STRING([--enable-wrapper],[enables system wrapper replacement (default is no)]),
@@ -157,6 +176,22 @@ AS_IF([test "x$rdk_logger_ok" = "xyes"], [
     fi
 ], [])
 
+AC_ARG_ENABLE([leonly],
+    [AS_HELP_STRING([--enable-leonly],[enable le device only (default is no)])],
+    [
+        case "${enableval}" in
+            yes) LE_ONLY=true ;;
+            no)  LE_ONLY=false ;;
+            *) AC_MSG_ERROR([bad value ${enableval} for --enable-leonly]) ;;
+        esac
+        if test "$LE_ONLY" = true; then
+            AC_DEFINE(LE_MODE, 1, [Enabled LE only])
+        else
+            [echo "LE Only Mode not enabled"]
+        fi
+    ],
+    [echo "LE Only Mode Not enabled"])
+AM_CONDITIONAL([LE_ONLY], [test x$LE_ONLY = xtrue])
 
 AC_SUBST(BTR_CORE_SRC)
 AC_SUBST(BTR_CORE_TEST)
@@ -166,6 +201,8 @@ AC_SUBST(BTR_CORE_LOGGER_LIBS)
 
 AC_CONFIG_FILES([Makefile
                  src/Makefile
+                 src/bt-ifce/Makefile
+                 src/bt-ifce/gdbus/Makefile
                  tests/Makefile])
 
 AC_OUTPUT

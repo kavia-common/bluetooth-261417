@@ -233,14 +233,14 @@ DoSBCwrite (
 }
 
 
-
+#ifndef LE_MODE
 static void
 GetTransport (
     appDataStruct* pstAppData
 ) {
 
-	if (!pstAppData)
-		return;
+    if (!pstAppData)
+        return;
 
     BTRCore_GetDeviceMediaInfo ( pstAppData->hBTRCore, connectedDeviceIndex, enBTRCoreMobileAudioIn, &pstAppData->stBtrCoreDevMediaInfo);
 
@@ -263,7 +263,7 @@ GetTransport (
     fprintf(stderr, "%d\t: %s - Device Delay = %d \n", __LINE__, __FUNCTION__,  pstAppData->ui32DevDelay);
 
     if (pstAppData->stBtrCoreDevMediaInfo.eBtrCoreDevMType == eBTRCoreDevMediaTypeSBC) {
-		if (pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo) {
+        if (pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo) {
             fprintf(stderr, "%d\t: %s - Device Media Info SFreq         = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui32DevMSFreq);
             fprintf(stderr, "%d\t: %s - Device Media Info AChan         = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->eDevMAChan);
             fprintf(stderr, "%d\t: %s - Device Media Info SbcAllocMethod= %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui8DevMSbcAllocMethod);
@@ -273,9 +273,10 @@ GetTransport (
             fprintf(stderr, "%d\t: %s - Device Media Info SbcMaxBitpool = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui8DevMSbcMaxBitpool);
             fprintf(stderr, "%d\t: %s - Device Media Info SbcFrameLen   = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui16DevMSbcFrameLen);
             fprintf(stderr, "%d\t: %s - Device Media Info SbcBitrate    = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(pstAppData->stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui16DevMSbcBitrate);
-		}
+        }
     }
 }
+#endif
 
 
 static int
@@ -290,6 +291,7 @@ getChoice (
     return mychoice;
 }
 
+#ifndef LE_MODE
 static char*
 getEncodedSBCFile (
     void
@@ -301,6 +303,7 @@ getEncodedSBCFile (
         getchar();//suck up a newline?
     return strdup(sbcEncodedFile);
 }
+#endif
 
 static char*
 getLeUuidString (
@@ -326,6 +329,7 @@ getBitsToString (
     return 0;
 }
 
+#ifndef LE_MODE
 static void 
 sendSBCFileOverBT (
     char*   fileLocation,
@@ -380,6 +384,7 @@ sendSBCFileOverBT (
     free(encoded_buf);
     fclose(sbcFilePtr);
 }
+#endif
 
 
 enBTRCoreRet
@@ -450,14 +455,17 @@ cb_unsolicited_bluetooth_status (
     //fprintf(stderr, "%d\t: %s - device status change: %d\n", __LINE__, __FUNCTION__p_StatusCB->eDeviceType);
     fprintf(stderr, "%d\t: %s - app level cb device status change: new state is %d\n", __LINE__, __FUNCTION__, p_StatusCB->eDeviceCurrState);
     if ((p_StatusCB->eDevicePrevState == enBTRCoreDevStConnected) && (p_StatusCB->eDeviceCurrState == enBTRCoreDevStPlaying)) {
+#ifndef LE_MODE
         if (p_StatusCB->eDeviceType == enBTRCoreMobileAudioIn) {
             fprintf(stderr, "%d\t: %s - transition to playing, get the transport info...\n", __LINE__, __FUNCTION__);
             GetTransport((appDataStruct*)apvUserData);
         }
+#endif
     }
 
     return enBTRCoreSuccess;
 }
+
 
 static void
 printMenu (
@@ -470,24 +478,30 @@ printMenu (
     fprintf( stderr, "4. Pair\n");
     fprintf( stderr, "5. UnPair/Forget a device\n");
     fprintf( stderr, "6. Show known devices\n");
+#ifndef LE_MODE
     fprintf( stderr, "7. Connect to Headset/Speakers\n");
     fprintf( stderr, "8. Disconnect to Headset/Speakers\n");
     fprintf( stderr, "9. Connect as Headset/Speakerst\n");
     fprintf( stderr, "10. Disconnect as Headset/Speakerst\n");
+#endif
     fprintf( stderr, "11. Show all Bluetooth Adapters\n");
     fprintf( stderr, "12. Enable Bluetooth Adapter\n");
     fprintf( stderr, "13. Disable Bluetooth Adapter\n");
     fprintf( stderr, "14. Set Discoverable Timeout\n");
     fprintf( stderr, "15. Set Discoverable \n");
     fprintf( stderr, "16. Set friendly name \n");
+#ifndef LE_MODE
     fprintf( stderr, "17. Check for audio sink capability\n");
+#endif
     fprintf( stderr, "18. Check for existance of a service\n");
     fprintf( stderr, "19. Find service details\n");
     fprintf( stderr, "20. Check if Device Paired\n");
+#ifndef LE_MODE
     fprintf( stderr, "21. Get Connected Dev Data path\n");
     fprintf( stderr, "22. Release Connected Dev Data path\n");
     fprintf( stderr, "23. Send SBC data to BT Headset/Speakers\n");
     fprintf( stderr, "29. BT audio input test\n");
+#endif
     fprintf( stderr, "30. install agent for accepting connections NoInputNoOutput\n");
     fprintf( stderr, "31. install agent for accepting connections DisplayYesNo\n");
     fprintf( stderr, "32. Uninstall agent - allows device-initiated pairing\n");
@@ -504,6 +518,9 @@ printMenu (
     fprintf( stderr, "43. Connect to HID/Unknown\n");
     fprintf( stderr, "44. Disconnect to HID/Unknown\n");
 
+    fprintf( stderr, "50. Install agent for capability choice (GDbus way): 0 = DisplayOnly, 1 = DisplayYesNo, 2 = KeyboardOnly, 3 = NoInputNoOutput and 4 = KeyboardDisplay \n");
+    fprintf( stderr, "52. Uninstall agent - allows device-initiated pairing\n");
+
     fprintf( stderr, "88. debug test\n");
     fprintf( stderr, "99. Exit\n");
 }
@@ -518,7 +535,7 @@ main (
     int choice;
     int devnum;
     int default_adapter = NO_ADAPTER;
-	stBTRCoreGetAdapters    GetAdapters;
+    stBTRCoreGetAdapters    GetAdapters;
     stBTRCoreAdapter        lstBTRCoreAdapter;
 
     char  default_path[128];
@@ -528,7 +545,9 @@ main (
     int bfound;
     int i;
 
+#ifndef LE_MODE
     char *sbcEncodedFileName = NULL;
+#endif
     
     char myService[16];//for testing findService API
 
@@ -546,7 +565,7 @@ main (
 
     //Init the adapter
     lstBTRCoreAdapter.bFirstAvailable = TRUE;
-    if (enBTRCoreSuccess ==	BTRCore_GetAdapter(lhBTRCore, &lstBTRCoreAdapter)) {
+    if (enBTRCoreSuccess == BTRCore_GetAdapter(lhBTRCore, &lstBTRCoreAdapter)) {
         default_adapter = lstBTRCoreAdapter.adapter_number;
         fprintf(stderr, "%d\t: %s - GetAdapter Returns Adapter number %d\n", __LINE__, __FUNCTION__, default_adapter);
     }
@@ -559,7 +578,9 @@ main (
     //register callback for unsolicted events, such as powering off a bluetooth device
     BTRCore_RegisterStatusCb(lhBTRCore, cb_unsolicited_bluetooth_status, &stAppData);
 
+#ifndef LE_MODE
     stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo = (void*)malloc((sizeof(stBTRCoreDevMediaSbcInfo) > sizeof(stBTRCoreDevMediaMpegInfo)) ? sizeof(stBTRCoreDevMediaSbcInfo) : sizeof(stBTRCoreDevMediaMpegInfo));
+#endif
 
     //display a menu of choices
     printMenu();
@@ -571,10 +592,10 @@ main (
         }
         getchar();//suck up a newline?
         switch (choice) {
-        case 1: 
+        case 1:
             fprintf(stderr, "%d\t: %s - Adapter is %s\n", __LINE__, __FUNCTION__, lstBTRCoreAdapter.pcAdapterPath);
             break;
-        case 2: 
+        case 2:
             if (default_adapter != NO_ADAPTER) {
                 fprintf(stderr, "%d\t: %s - Looking for devices on BT adapter %s\n", __LINE__, __FUNCTION__, lstBTRCoreAdapter.pcAdapterPath);
                 fprintf(stderr, "%d\t: %s - Performing device scan for 15 seconds . Please wait...\n", __LINE__, __FUNCTION__);
@@ -592,16 +613,22 @@ main (
                 lstBTRCoreAdapter.adapter_number = myadapter;
                 BTRCore_GetListOfScannedDevices(lhBTRCore, &lstBTRCoreScannedDevList);
 
+                fprintf(stderr, "%d\t: %s - numberOfScannedDevices : %d \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.numberOfDevices);
                 fprintf(stderr, "%d\t: %s - Display Ad Service data for scanned devices\n", __LINE__, __FUNCTION__);
                 fprintf(stderr, "%d\t: %s - *******************************************\n", __LINE__, __FUNCTION__);
-                fprintf(stderr, "%d\t: %s - numberOfDevices : %d \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.numberOfDevices);
 
                 for(int i = 0; i < lstBTRCoreScannedDevList.numberOfDevices; i++)
                 {
+                    fprintf(stderr, "%d\t: %s - Scanned Device : Index %d \n", __LINE__, __FUNCTION__, i);
+                    fprintf(stderr, "%d\t: %s - Scanned Device : Rssi  %d \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].i32RSSI);
+                    fprintf(stderr, "%d\t: %s - Scanned Device : Name  %s \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].pcDeviceName);
+                    fprintf(stderr, "%d\t: %s - Scanned Device : Addr  %s \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].pcDeviceAddress);
                     fprintf(stderr, "%d\t: %s - ServiceData from Scanned Device : %d \n", __LINE__, __FUNCTION__, i);
 
                     for(int count = 0; count < lstBTRCoreScannedDevList.devices[i].stDeviceProfile.numberOfService; count++)
                     {
+                        fprintf(stderr, "%d\t: %s - UUID value : 0x%x \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].stDeviceProfile.profile[count].uuid_value);
+                        fprintf(stderr, "%d\t: %s - ServiceData for UUID : %s \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].stDeviceProfile.profile[count].profile_name);
                         fprintf(stderr, "%d\t: %s - ServiceData for UUID : %s \n", __LINE__, __FUNCTION__, lstBTRCoreScannedDevList.devices[i].stAdServiceData[count].pcUUIDs);
                         if(0 != lstBTRCoreScannedDevList.devices[i].stAdServiceData[count].len)
                         {
@@ -609,8 +636,8 @@ main (
                                 fprintf(stderr, "%d\t: %s - ServiceData[%d] = [%x]\n ", __LINE__, __FUNCTION__, j, lstBTRCoreScannedDevList.devices[i].stAdServiceData[count].pcData[j]);
                             }
                         }
-                   }
-
+                    }
+                    fprintf(stderr, "%d\t: %s - ---------------------------------------\n", __LINE__, __FUNCTION__);
                 }
             }
             break;
@@ -647,8 +674,22 @@ main (
                 fprintf(stderr, "%d\t: %s - Show Known Devices...using BTRCore_GetListOfPairedDevices\n", __LINE__, __FUNCTION__);
                 lstBTRCoreAdapter.adapter_number = myadapter;
                 BTRCore_GetListOfPairedDevices(lhBTRCore, &lstBTRCorePairedDevList); //TODO pass in a different structure for each adapter
+
+                fprintf(stderr, "%d\t: %s - numberOfPairedDevices : %d \n", __LINE__, __FUNCTION__, lstBTRCorePairedDevList.numberOfDevices);
+                fprintf(stderr, "%d\t: %s - *******************************************\n", __LINE__, __FUNCTION__);
+
+                for(int i = 0; i < lstBTRCorePairedDevList.numberOfDevices; i++)
+                {
+                    fprintf(stderr, "%d\t: %s - Paired Device : Index %d \n", __LINE__, __FUNCTION__, i);
+                    fprintf(stderr, "%d\t: %s - Paired Device : Rssi  %d \n", __LINE__, __FUNCTION__, lstBTRCorePairedDevList.devices[i].i32RSSI);
+                    fprintf(stderr, "%d\t: %s - Paired Device : Name  %s \n", __LINE__, __FUNCTION__, lstBTRCorePairedDevList.devices[i].pcDeviceName);
+                    fprintf(stderr, "%d\t: %s - Paired Device : Addr  %s \n", __LINE__, __FUNCTION__, lstBTRCorePairedDevList.devices[i].pcDeviceAddress);
+                    fprintf(stderr, "%d\t: %s - ---------------------------------------\n", __LINE__, __FUNCTION__);
+                }
+
             }
             break;
+#ifndef LE_MODE
         case 7:
             {
                 stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
@@ -695,6 +736,7 @@ main (
                 fprintf(stderr, "%d\t: %s - device disconnect process completed.\n", __LINE__, __FUNCTION__);
             }
             break;
+#endif
         case 11:
             fprintf(stderr, "%d\t: %s - Getting all available adapters\n", __LINE__, __FUNCTION__);
             //START - adapter selection: if there is more than one adapter, offer choice of which adapter to use for pairing
@@ -741,6 +783,7 @@ main (
                 BTRCore_SetAdapterDeviceName(lhBTRCore, &lstBTRCoreAdapter, lcAdapterName);
             }
             break;
+#ifndef LE_MODE
         case 17:
             {
                 stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
@@ -762,6 +805,7 @@ main (
                 }
             }
             break;
+#endif
         case 18:
             {
                 stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
@@ -842,6 +886,7 @@ main (
                   fprintf(stderr, "%d\t: %s - device was NOT found.\n", __LINE__, __FUNCTION__);
             }
             break;
+#ifndef LE_MODE
         case 21:
             {
                 stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
@@ -865,7 +910,7 @@ main (
                 fprintf(stderr, "%d\t: %s - Device Delay = %d \n", __LINE__, __FUNCTION__, stAppData.ui32DevDelay);
 
                 if (stAppData.stBtrCoreDevMediaInfo.eBtrCoreDevMType == eBTRCoreDevMediaTypeSBC) {
-					if (stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo) {
+                    if (stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo) {
                         fprintf(stderr, "%d\t: %s - Device Media Info SFreq         = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui32DevMSFreq);
                         fprintf(stderr, "%d\t: %s - Device Media Info AChan         = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->eDevMAChan);
                         fprintf(stderr, "%d\t: %s - Device Media Info SbcAllocMethod= %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui8DevMSbcAllocMethod);
@@ -875,7 +920,7 @@ main (
                         fprintf(stderr, "%d\t: %s - Device Media Info SbcMaxBitpool = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui8DevMSbcMaxBitpool);
                         fprintf(stderr, "%d\t: %s - Device Media Info SbcFrameLen   = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui16DevMSbcFrameLen);
                         fprintf(stderr, "%d\t: %s - Device Media Info SbcBitrate    = %d\n", __LINE__, __FUNCTION__, ((stBTRCoreDevMediaSbcInfo*)(stAppData.stBtrCoreDevMediaInfo.pstBtrCoreDevMCodecInfo))->ui16DevMSbcBitrate);
-					}
+                    }
                 }
             }
             break;
@@ -916,6 +961,7 @@ main (
             if (system("gst-launch-1.0 filesrc location=/tmp/myfifo   ! sbcparse ! sbcdec ! brcmpcmsink")) {
             }
             break;
+#endif
         case 30:
             fprintf(stderr, "%d\t: %s - install agent - NoInputNoOutput\n", __LINE__, __FUNCTION__);
             BTRCore_RegisterAgent(lhBTRCore, 0);// 2nd arg controls the mode, 0 = NoInputNoOutput, 1 = DisplayYesNo
@@ -962,10 +1008,15 @@ main (
             break;
         case 39:
             {
-                stBTRCoreScannedDevicesCount lBTRCoreScannedDevList;
                 fprintf(stderr, "%d\t: %s - Pick a LE Device to Connect...\n", __LINE__, __FUNCTION__);
                 lstBTRCoreAdapter.adapter_number = myadapter;
+#ifndef LE_MODE
+                stBTRCoreScannedDevicesCount lBTRCoreScannedDevList;
                 BTRCore_GetListOfScannedDevices(lhBTRCore, &lBTRCoreScannedDevList);
+#else
+                stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
+                BTRCore_GetListOfPairedDevices(lhBTRCore, &lstBTRCorePairedDevList);
+#endif
                 devnum = getChoice();
                 BTRCore_ConnectDevice(lhBTRCore, devnum, enBTRCoreLE);
                 connectedDeviceIndex = devnum; //TODO update this if remote device initiates connection.
@@ -975,10 +1026,15 @@ main (
             break;
         case 40:
            {
-                stBTRCoreScannedDevicesCount lstBTRCoreScannedDevList;
                 fprintf(stderr, "%d\t: %s - Pick a LE Device to Disconnect...\n", __LINE__, __FUNCTION__);
                 lstBTRCoreAdapter.adapter_number = myadapter;
+#ifndef LE_MODE
+                stBTRCoreScannedDevicesCount lstBTRCoreScannedDevList;
                 BTRCore_GetListOfScannedDevices(lhBTRCore, &lstBTRCoreScannedDevList);
+#else
+        stBTRCorePairedDevicesCount lstBTRCorePairedDevList;
+                BTRCore_GetListOfPairedDevices(lhBTRCore, &lstBTRCorePairedDevList);
+#endif
                 devnum = getChoice();
                 BTRCore_DisconnectDevice(lhBTRCore, devnum,enBTRCoreLE);
                 fprintf(stderr, "%d\t: %s - LE device disconnect process completed.\n", __LINE__, __FUNCTION__);
@@ -1107,12 +1163,25 @@ main (
             }
             break;
 
-        case 99: 
+        case 50:
+            fprintf(stderr, "%d\t: %s - install agent for capability choice: 0 = DisplayOnly, 1 = DisplayYesNo, 2 = KeyboardOnly, 3 = NoInputNoOutput and 4 = KeyboardDisplay\n", __LINE__, __FUNCTION__);
+            int capNum = 3; // by default, "NoInputNoOutput"
+            char lpcBtVersion[64] = {'\0'};
+            capNum = getChoice();
+            BTRCore_RegisterAgent(lhBTRCore, capNum); // 2nd arg controls the mode
+            BTRCore_GetVersionInfo(lhBTRCore, lpcBtVersion);
+            break;
+        case 52:
+            fprintf(stderr, "%d\t: %s - uninstall agent\n", __LINE__, __FUNCTION__);
+            BTRCore_UnregisterAgent(lhBTRCore);
+            break;
+
+        case 99:
             fprintf(stderr, "%d\t: %s - Quitting program!\n", __LINE__, __FUNCTION__);
             BTRCore_DeInit(lhBTRCore);
             exit(0);
             break;
-        default: 
+        default:
             fprintf(stderr, "%d\t: %s - Available options are:\n", __LINE__, __FUNCTION__);
             printMenu();
             break;
