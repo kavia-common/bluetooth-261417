@@ -1230,6 +1230,7 @@ btrCore_BTParseDevice (
     const char*     pcAlias = NULL;
     const char*     pcDevAdapterObjPath = NULL;
     const char*     pcIcon = NULL;
+    unsigned short  ui16Appearance = 0;
 
     if (!dbus_message_iter_init(apDBusMsg, &arg_i)) {
         BTRCORELOG_ERROR ("dbus_message_iter_init Failed\n");
@@ -1273,6 +1274,13 @@ btrCore_BTParseDevice (
                 apstBTDeviceInfo->ui16Vendor = ui16Vendor;
                 BTRCORELOG_TRACE ("ui16Vendor      = %d\n", apstBTDeviceInfo->ui16Vendor);
  #endif
+            }
+            else if (strcmp (pcKey, "Appearance") == 0) {
+                dbus_message_iter_next(&dict_i);
+                dbus_message_iter_recurse(&dict_i, &variant_i);
+                dbus_message_iter_get_basic(&variant_i, &ui16Appearance);
+                apstBTDeviceInfo->ui16Appearance = ui16Appearance;
+                BTRCORELOG_TRACE ("ui16Appeaerance = %d\n", apstBTDeviceInfo->ui16Appearance);
             }
             else if (strcmp (pcKey, "Name") == 0) {
                 dbus_message_iter_next(&dict_i);
@@ -7622,6 +7630,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     dbus_message_iter_next(&lDBusMsgParse);
                                     dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &bPaired);
+                                    pstBTDeviceInfo->bPaired = bPaired;
                                     bPairingEvent = 1;
                                     BTRCORELOG_DEBUG ("bPaired = %d\n", bPaired);
                                 }
@@ -7647,7 +7656,34 @@ btrCore_BTDBusConnectionFilterCb (
                                     bRssiEvent = 1;
                                     BTRCORELOG_DEBUG ("Event - bi32Rssi = %d\n", pstBTDeviceInfo->i32RSSI);
                                 }
+                                else if (strcmp (pNameOfProperty, "UUIDs") == 0) {
+                                    DBusMessageIter variant_i;
+                                    int dbus_type;
 
+                                    dbus_message_iter_next(&lDBusMsgParse);
+                                    dbus_message_iter_recurse(&lDBusMsgParse, &variant_i);
+
+                                    dbus_type = dbus_message_iter_get_arg_type (&variant_i);
+                                    if (dbus_type == DBUS_TYPE_ARRAY) {
+                                        int count = 0;
+                                        DBusMessageIter variant_j;
+                                        dbus_message_iter_recurse(&variant_i, &variant_j);
+
+                                        while ((dbus_type = dbus_message_iter_get_arg_type (&variant_j)) != DBUS_TYPE_INVALID) {
+                                            if ((dbus_type == DBUS_TYPE_STRING) && (count < BT_MAX_DEVICE_PROFILE)) {
+                                                char *pVal = NULL;
+                                                dbus_message_iter_get_basic (&variant_j, &pVal);
+                                                BTRCORELOG_TRACE ("UUID value is %s\n", pVal);
+                                                strncpy(pstBTDeviceInfo->aUUIDs[count], pVal, (BT_MAX_UUID_STR_LEN - 1));
+                                                count++;
+                                            }
+                                            dbus_message_iter_next (&variant_j);
+                                        }
+                                    }
+                                    else {
+                                        BTRCORELOG_ERROR ("Services; Not an Array\n");
+                                    }
+                                }
 
                                 /* Can listen on below events if required
                                 Name
@@ -7656,7 +7692,6 @@ btrCore_BTDBusConnectionFilterCb (
                                 Address
                                 Appearance
                                 Icon
-                                UUIDs
                                 Trusted
                                 Paired
                                 Connected
@@ -7796,6 +7831,28 @@ btrCore_BTDBusConnectionFilterCb (
                                 lenBTDevType  = enBTDevLE;
                                 lenBtDevState = enBTDevStPropChanged;
 
+                                if (pstlhBtIfce->fpcBDevStatusUpdate) {
+                                    if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
+                                    }
+                                }
+                            }
+                        }
+                        else if ((lenBTDevType == enBTDevHID)) {
+                            if (bConnectEvent) {
+                                if (pstBTDeviceInfo->bConnected) {
+                                    const char* value = "connected";
+
+                                    strncpy(pstBTDeviceInfo->pcDevicePrevState, pstBTDeviceInfo->pcDeviceCurrState, BT_MAX_STR_LEN - 1);
+                                    strncpy(pstBTDeviceInfo->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);
+                                }
+                                else if (!pstBTDeviceInfo->bConnected) {
+                                    const char* value = "disconnected";
+
+                                    strncpy(pstBTDeviceInfo->pcDevicePrevState, pstlhBtIfce->pcDeviceCurrState, BT_MAX_STR_LEN - 1);
+                                    strncpy(pstBTDeviceInfo->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);
+                                }
+
+                                lenBtDevState = enBTDevStPropChanged;
                                 if (pstlhBtIfce->fpcBDevStatusUpdate) {
                                     if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
                                     }

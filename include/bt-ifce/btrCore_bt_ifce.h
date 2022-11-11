@@ -656,6 +656,7 @@ typedef struct _stBTDeviceInfo {
     unsigned short  ui16Version;
     unsigned int    ui32Class;
     int             i32RSSI;
+    unsigned short  ui16Appearance;
     char            pcName[BT_MAX_STR_LEN];
     char            pcAddress[BT_MAX_STR_LEN];
     char            pcAlias[BT_MAX_STR_LEN];

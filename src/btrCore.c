@@ -176,6 +176,8 @@ static eBTRCoreMedElementType btrCore_GetMediaElementType (eBTRCoreAVMElementTyp
 static enBTRCoreRet btrCore_RunTaskAddOp (GAsyncQueue* apRunTaskGAq, enBTRCoreTaskOp aenRunTaskOp, enBTRCoreTaskProcessType aenRunTaskPT, void* apvRunTaskInData);
 static enBTRCoreRet btrCore_OutTaskAddOp (GAsyncQueue* apOutTaskGAq, enBTRCoreTaskOp aenOutTaskOp, enBTRCoreTaskProcessType aenOutTaskPT, void* apvOutTaskInData);
 
+static BOOLEAN btrCore_IsDevNameSameAsAddress(const stBTRCoreBTDevice *dev);
+
 /* Local Op Threads Prototypes */
 static gpointer btrCore_RunTask (gpointer apsthBTRCore);
 static gpointer btrCore_OutTask (gpointer apsthBTRCore);
@@ -739,6 +741,18 @@ btrCore_AddDeviceToScannedDevicesArr (
             else if (lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_HID_1, NULL, 16) ||
                      lstFoundDevice.stDeviceProfile.profile[i].uuid_value == strtol(BTR_CORE_HID_2, NULL, 16)) {
                 lstFoundDevice.enDeviceType = enBTRCore_DC_HID_Keyboard;
+            }
+        }
+    }
+
+    // It seems like the GAP appearance is known well before the GATT service discovery is
+    // completed. If we can identify the device as a gamepad now, then let's go ahead and
+    // do that. The result is that gamepad discovery takes place much more quickly.
+    if (lstFoundDevice.enDeviceType == enBTRCore_DC_Unknown && !btrCore_IsDevNameSameAsAddress(&lstFoundDevice)) {
+        if (((apstBTDeviceInfo->ui16Appearance & 0xffc0) >> 6) == 0x0f)  {
+            if ((apstBTDeviceInfo->ui16Appearance & 0x3f) == 0x03 || (apstBTDeviceInfo->ui16Appearance & 0x3f) == 0x04) {
+                lstFoundDevice.enDeviceType = enBTRCore_DC_HID_Joystick;
+                BTRCORELOG_INFO ("Setting device type to Joystick based on GAP appearance\n");
             }
         }
     }
@@ -6285,5 +6299,31 @@ btrCore_BTLeStatusUpdateCb (
 
 
     return lenBTRCoreRet;
+}
+
+BOOLEAN btrCore_IsDevNameSameAsAddress(const stBTRCoreBTDevice *dev)
+{
+    const char *name = &dev->pcDeviceName[0];
+    const char *mac = &dev->pcDeviceAddress[0];
+
+    // comparing
+    //   "14:CB:65:F9:57:FC" with
+    //   "14-CB-65-F9-57-FC"
+    #define btrCore_ByteCompare(A) (name[A] == mac[A])
+
+    BOOLEAN same =
+      btrCore_ByteCompare(0) && btrCore_ByteCompare(1) &&
+      // skip 2
+      btrCore_ByteCompare(3) && btrCore_ByteCompare(4) &&
+      // skip 5
+      btrCore_ByteCompare(6) && btrCore_ByteCompare(7) &&
+      // skip 8
+      btrCore_ByteCompare(9) && btrCore_ByteCompare(10) &&
+      // skip 11
+      btrCore_ByteCompare(12) && btrCore_ByteCompare(13) &&
+      // skip 14
+      btrCore_ByteCompare(15) && btrCore_ByteCompare(16);
+
+    return same;
 }
 /* End of File */
