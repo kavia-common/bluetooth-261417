@@ -3502,7 +3502,7 @@ BTRCore_GetListOfScannedDevices (
     stBTRCoreScannedDevicesCount*   pListOfScannedDevices
 ) {
     stBTRCoreHdl*   pstlhBTRCore = NULL;
-    int i;
+    int i, j;
 
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
@@ -3526,6 +3526,12 @@ BTRCore_GetListOfScannedDevices (
             btrCore_ShowSignalStrength(pstlhBTRCore->stScannedDevicesArr[i].i32RSSI);
 
             memcpy (&pListOfScannedDevices->devices[pListOfScannedDevices->numberOfDevices++], &pstlhBTRCore->stScannedDevicesArr[i], sizeof (stBTRCoreBTDevice));
+            for (j = 0; j < BTRCORE_MAX_NUM_BT_DEVICES; j++) {
+                if (pListOfScannedDevices->devices[i].tDeviceId == pstlhBTRCore->stKnownDevicesArr[j].tDeviceId) {
+                    pListOfScannedDevices->devices[i].bDeviceConnected = pstlhBTRCore->stKnownDevicesArr[j].bDeviceConnected;
+                    break;
+                }
+            }
         }
     }   
 
