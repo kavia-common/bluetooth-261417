@@ -1861,14 +1861,14 @@ btrCore_BTParseMediaTransport (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &ui8Codec);
                 apstBTMediaInfo->ui8Codec = ui8Codec;
-                BTRCORELOG_INFO ("apstBTMediaInfo->ui8Codec : %d\n", apstBTMediaInfo->ui8Codec);
+                BTRCORELOG_TRACE ("apstBTMediaInfo->ui8Codec : %d\n", apstBTMediaInfo->ui8Codec);
             }
             else if (strcmp (pcKey, "State") == 0) {
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &pcState);
                 strncpy(apstBTMediaInfo->pcState, pcState, BT_MAX_STR_LEN-1); //CID-163623 : Buffer not null terminated
-                BTRCORELOG_INFO ("apstBTMediaInfo->pcState: %s\n", apstBTMediaInfo->pcState);
+                BTRCORELOG_TRACE ("apstBTMediaInfo->pcState: %s\n", apstBTMediaInfo->pcState);
 
             }
             else if (strcmp (pcKey, "UUID") == 0) {
@@ -1876,21 +1876,21 @@ btrCore_BTParseMediaTransport (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &pcUUID);
                 strncpy(apstBTMediaInfo->pcUUID, pcUUID, BT_MAX_STR_LEN-1); //CID-163623 : Buffer not null terminated
-                BTRCORELOG_INFO ("apstBTMediaInfo->pcUUID: %s\n", apstBTMediaInfo->pcUUID);
+                BTRCORELOG_TRACE ("apstBTMediaInfo->pcUUID: %s\n", apstBTMediaInfo->pcUUID);
             }
             else if (strcmp (pcKey, "Delay") == 0) {
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &ui16Delay);
                 apstBTMediaInfo->ui16Delay = ui16Delay;
-                BTRCORELOG_INFO ("apstBTMediaInfo->ui16Delay = %d\n", apstBTMediaInfo->ui16Delay);
+                BTRCORELOG_TRACE ("apstBTMediaInfo->ui16Delay = %d\n", apstBTMediaInfo->ui16Delay);
             }
             else if (strcmp (pcKey, "Volume") == 0) {
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &ui16Volume);
                 apstBTMediaInfo->ui16Volume = ui16Volume;
-                BTRCORELOG_INFO ("apstBTMediaInfo->ui16Volume = %d\n", apstBTMediaInfo->ui16Volume);
+                BTRCORELOG_TRACE ("apstBTMediaInfo->ui16Volume = %d\n", apstBTMediaInfo->ui16Volume);
             }
         }
 
@@ -4250,7 +4250,7 @@ BtrCore_BTSetProp (
     int             li32MessageType;
     const char*     lpcSender;
     const char*     lpcDestination;
-    BTRCORELOG_INFO("Signature is %s\n", lsignature);
+    BTRCORELOG_TRACE("Signature is %s\n", lsignature);
         
     li32MessageType = dbus_message_get_type(lpDBusMsg);
     lpcSender       = dbus_message_get_sender(lpDBusMsg);
@@ -7531,7 +7531,7 @@ btrCore_BTDBusConnectionFilterCb (
         BTRCORELOG_ERROR ("Error = %s\n", lpcError ? lpcError : NULL);
     }
     else if (dbus_message_is_signal(apDBusMsg, DBUS_INTERFACE_PROPERTIES, "PropertiesChanged")) {
-        BTRCORELOG_DEBUG ("Property Changed!\n");
+        BTRCORELOG_TRACE ("Property Changed!\n");
 
         DBusMessageIter lDBusMsgIter;
         const char*     lpcDBusIface = NULL;

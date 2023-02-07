@@ -1554,7 +1554,7 @@ btrCore_RunTaskAddOp (
     }
 
 
-    BTRCORELOG_INFO ("g_async_queue_push %d %d %p\n", lpstRunTaskGAqData->enBTRCoreTskOp, lpstRunTaskGAqData->enBTRCoreTskPT, lpstRunTaskGAqData->pvBTRCoreTskInData);
+    BTRCORELOG_TRACE ("g_async_queue_push %d %d %p\n", lpstRunTaskGAqData->enBTRCoreTskOp, lpstRunTaskGAqData->enBTRCoreTskPT, lpstRunTaskGAqData->pvBTRCoreTskInData);
     g_async_queue_push(apRunTaskGAq, lpstRunTaskGAqData);
 
 
@@ -1661,7 +1661,7 @@ btrCore_OutTaskAddOp (
     }
 
 
-    BTRCORELOG_INFO ("g_async_queue_push %d %d %p\n", lpstOutTaskGAqData->enBTRCoreTskOp, lpstOutTaskGAqData->enBTRCoreTskPT, lpstOutTaskGAqData->pvBTRCoreTskInData);
+    BTRCORELOG_TRACE ("g_async_queue_push %d %d %p\n", lpstOutTaskGAqData->enBTRCoreTskOp, lpstOutTaskGAqData->enBTRCoreTskPT, lpstOutTaskGAqData->pvBTRCoreTskInData);
     g_async_queue_push(apOutTaskGAq, lpstOutTaskGAqData);
 
 
@@ -1893,7 +1893,7 @@ btrCore_OutTask (
                 break;
             }
             case enBTRCoreTaskOpProcess: {
-                BTRCORELOG_INFO ("enBTRCoreTaskOpProcess\n");
+                BTRCORELOG_TRACE ("enBTRCoreTaskOpProcess\n");
                 if ((lenBTRCoreRet = btrCore_OutTaskAddOp(pstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpIdle, enBTRCoreTaskPTUnknown, NULL)) != enBTRCoreSuccess) {
                     BTRCORELOG_ERROR("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTUnknown = %d\n", lenBTRCoreRet);
                 }

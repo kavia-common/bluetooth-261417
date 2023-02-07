@@ -3113,7 +3113,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
        BTRCORELOG_ERROR ("enBTRCoreInvalidArg!!!\n");
        return -1;
     }
-    BTRCORELOG_DEBUG ("AV Media Status Cb\n");
+    BTRCORELOG_TRACE ("AV Media Status Cb\n");
 
     pstlhBTRCoreAVM = (stBTRCoreAVMediaHdl*)apUserData;
 
