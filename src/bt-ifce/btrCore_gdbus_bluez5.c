@@ -3444,7 +3444,7 @@ BtrCore_BTRegisterLeAdvertisement (
 
     // hard codede value so far. todo
     bleAdvInfo.discoverable = true;
-    bleAdvInfo.timeoutSecs = 600;
+    bleAdvInfo.timeoutSecs = 64800; // 18 hrs
     bleAdvInfo.appearance = 0x0087;
     // the product id is already in the manf data
     // bleAdvInfo.productId = 0x0301;
