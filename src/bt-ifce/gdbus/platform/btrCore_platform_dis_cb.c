@@ -1,4 +1,28 @@
+/*
+ * If not stated otherwise in this file or this component's Licenses.txt file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2023 RDK Management
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+*/
+/*
+ * btrCore_platform_dis_cb.c
+ * Implementation of XLE test Gatt server
+*/
+
 #include "gatt.h"
+#include <btrCore_platform_spec.h>
 
 //=============================================================================
 // platform specific callbacks here
@@ -8,7 +32,7 @@ device_information_get_system_id(BluezGattCharacteristic1 *object, GDBusMethodIn
 {
   g_info("getting deviceInformationSystemId \n");
 
-  gchar *systemID = "3C9872F8DA9F";
+  gchar *systemID = "systemID_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -23,7 +47,7 @@ device_information_get_model_number(BluezGattCharacteristic1 *object, GDBusMetho
 {
   g_info("getting deviceInformationmodelNumber \n");
 
-  gchar *modelNumber = "WNXL11BWL";
+  gchar *modelNumber = "modelNumber_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -37,7 +61,7 @@ device_information_get_serial_number(BluezGattCharacteristic1 *object, GDBusMeth
 {
   g_info("getting deviceInformationSerialNumber\n");
 
-  gchar *SerialNumber= "WN18A0C0044";
+  gchar *SerialNumber= "SerialNumber_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -51,7 +75,7 @@ device_information_get_firmware_version(BluezGattCharacteristic1 *object, GDBusM
 {
   g_info("getting deviceInformatioFirmwareVersion\n");
 
-  gchar *firmwareVersion= "4.0.0-mod";
+  gchar *firmwareVersion= "firmwareVersion_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -66,7 +90,7 @@ device_information_get_hardware_version(BluezGattCharacteristic1 *object, GDBusM
 {
   g_info("getting deviceInformatioHardwareVersion\n");
 
-  gchar *hardwareVersion= "WNXL11BWL";
+  gchar *hardwareVersion= "hardwareVersion_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -81,7 +105,7 @@ device_information_get_software_version(BluezGattCharacteristic1 *object, GDBusM
 {
   g_info("getting deviceInformatioSoftwareVersion\n");
 
-  gchar *softwareVersion= "220613.0.0.0";
+  gchar *softwareVersion= "softwareVersion_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -96,7 +120,7 @@ device_information_get_manufacturer_name(BluezGattCharacteristic1 *object, GDBus
 {
   g_info("getting deviceInformationManufacturerName\n");
 
-  gchar *manufacturerName= "WNC";
+  gchar *manufacturerName= "manufacturerName_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -108,7 +132,7 @@ device_information_get_manufacturer_name(BluezGattCharacteristic1 *object, GDBus
 static GVariant* get_manufacturer_data()
 {
   int i, n;
-  gchar *serial_number = "WN18A0C0044";
+  gchar *serial_number = "serialNumber_test";
 
   GVariantBuilder builder;
   g_variant_builder_init(&builder, G_VARIANT_TYPE("ay"));
@@ -129,11 +153,11 @@ app_advertisement_setup(BluezLEAdvertisement1 *advertisement)
   bluez_leadvertisement1_set_discoverable(advertisement, TRUE);
 
   // last 2 bytes of mac address
-  bluez_leadvertisement1_set_local_name(advertisement, "XLESETUP-8713");
+  bluez_leadvertisement1_set_local_name(advertisement, "PLATFORMSETUP-1234");
 
   GVariantBuilder builder;
   g_variant_builder_init(&builder, G_VARIANT_TYPE("a{qv}"));
-  g_variant_builder_add(&builder, "{qv}", 0x07a3, get_manufacturer_data());
+  g_variant_builder_add(&builder, "{qv}", COMPANY_ID, get_manufacturer_data());
 
   bluez_leadvertisement1_set_manufacturer_data(advertisement,
     g_variant_builder_end(&builder));

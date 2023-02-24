@@ -1,18 +1,28 @@
+/*
+ * If not stated otherwise in this file or this component's Licenses.txt file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2023 RDK Management
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+*/
+/*
+ * setupservice.c
+ * Implementation of Gatt server over Bluetooth for testing
+*/
+
 #include "gatt.h"
-
-#define UUID_QR_CODE "e70b8154-f71c-4dea-854b-8a88ca05ae6e"
-#define UUID_PROVISION_STATUS "8c5310ee-73a7-4571-aee1-ca847c7e27c4"
-#define UUID_SIM_ICCID  "f4c08d33-393f-486f-9bc5-0e7cc4dd6807"
-#define UUID_MODEM_IMEI "d1604db9-896e-487a-b81b-f79326c2caaf"
-#define UUID_CELLULAR_SIGNAL_STRENGTH "28ff0021-7dca-46ca-8526-64fdaed4b935"
-#define UUID_MESH_BACKHAUL_TYPE "83805d31-589f-4ca2-848b-219f60c15cdc"
-#define UUID_WIFI_BACKHAUL_STATS "4c3629ef-2865-40be-8ef0-48d6f6cf1915"
-
-/* RDK_CHARACTERISTIC_UUID_MESH_BACKHAUL_TYPE values */
-#define RDK_SETUP_MESH_BACKHAUL_WIFI 0x0100
-#define RDK_SETUP_MESH_BACKHAUL_ETH  0x0101
-#define RDK_SETUP_MESH_BACKHAUL_ERROR 0x01FF
-
+#include <btrCore_platform_spec.h>
 
 static gboolean get_qrcode(BluezGattCharacteristic1 *, GDBusMethodInvocation *, GVariant *);
 static gboolean get_provision_status(BluezGattCharacteristic1 *, GDBusMethodInvocation *, GVariant *);
@@ -26,8 +36,8 @@ static gboolean on_notify_stop(BluezGattCharacteristic1 *, GDBusMethodInvocation
 
 
 static gatt_service_desc_t service_def = {
-  .name = "RDKSetup",
-  .uuid = "01b073ea-24d3-4544-b88b-9525eaa29080",
+  .name = SERVICE_SETUP,
+  .uuid = SERVICE_SETUP_UUID,
   .is_primary = TRUE,
   .is_bleAdvTest = TRUE
 };
@@ -73,7 +83,7 @@ gboolean get_qrcode(BluezGattCharacteristic1 *object, GDBusMethodInvocation *inv
 {
   g_info("Getting qrcode\n");
 
-  gchar *qrCode ="WN18A0C0044.WN12345";
+  gchar *qrCode ="QRCode_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -155,7 +165,7 @@ gboolean get_sim_iccid(BluezGattCharacteristic1 *object, GDBusMethodInvocation *
 {
   g_info("Getting ssimIccid value\n");
 
-  gchar *simICCID = "123456789ABCD";
+  gchar *simICCID = "simICCID_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -168,7 +178,7 @@ gboolean get_modem_imei(BluezGattCharacteristic1 *object, GDBusMethodInvocation 
 {
   g_info("Getting ModemIMEI value\n");
 
-  gchar *modemIMEI = "861364040561811";
+  gchar *modemIMEI = "modemIMEI_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,
@@ -223,7 +233,7 @@ gboolean get_wifi_backhaul_status(BluezGattCharacteristic1 *object, GDBusMethodI
 {
   g_info("Getting WifiBackhaulStatus value\n");
 
-  gchar *wifiBackhaulStatus = "radio: 2.4g";
+  gchar *wifiBackhaulStatus = "wifiStatus_test";
   bluez_gatt_characteristic1_complete_read_value(
     object,
     invocation,

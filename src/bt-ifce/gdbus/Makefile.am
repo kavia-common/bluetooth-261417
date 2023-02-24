@@ -26,12 +26,11 @@ BTRCORE_IFCE_GDBUS_SRC += bluezAPI/util/adapterUtils.c
 BTRCORE_IFCE_GDBUS_SRC += bluezAPI/util/applicationHelper.c
 BTRCORE_IFCE_GDBUS_SRC += bluezAPI/util/agentHelper.c
 BTRCORE_IFCE_GDBUS_SRC += bluezAPI/gatt/serviceAdvertisement.c
-BTRCORE_IFCE_GDBUS_SRC += bleconfd/agent.c
 BTRCORE_IFCE_GDBUS_SRC += bleconfd/btr_leAdvGDBus.c
 BTRCORE_IFCE_GDBUS_SRC += bleconfd/deviceinfo.c
 BTRCORE_IFCE_GDBUS_SRC += bleconfd/gatt.c
 BTRCORE_IFCE_GDBUS_SRC += bleconfd/setupservice.c
-BTRCORE_IFCE_GDBUS_SRC += platform/xle.c
+BTRCORE_IFCE_GDBUS_SRC += platform/btrCore_platform_dis_cb.c
 
 
 SPECS_PATH = $(top_srcdir)/specs
@@ -57,12 +56,13 @@ BLUEZ5_SPECS += $(BLUEZ5_SP_PATH)/org.bluez_ProfileManager1.xml
 
 
 BTRCORE_IFCE_GDBUS_INC = ${top_srcdir}/include/bt-ifce/gdbus
+BTRCORE_IFCE_PLATFORM_INC = ${top_srcdir}/soc/include
 
-AM_CPPFLAGS = -Wall -I$(BTRCORE_IFCE_GDBUS_INC) -I$(BTRCORE_IFCE_GDBUS_INC)/dbusHelper -I$(BTRCORE_IFCE_GDBUS_INC)/bluezAPI -I$(BTRCORE_IFCE_GDBUS_INC)/bleconfd
+AM_CPPFLAGS = -Wall -I$(BTRCORE_IFCE_PLATFORM_INC) -I$(BTRCORE_IFCE_GDBUS_INC) -I$(BTRCORE_IFCE_GDBUS_INC)/dbusHelper -I$(BTRCORE_IFCE_GDBUS_INC)/bluezAPI -I$(BTRCORE_IFCE_GDBUS_INC)/bleconfd
 
 lib_LTLIBRARIES = libbtrCoreIfceGdbus.la
 libbtrCoreIfceGdbus_la_SOURCES = $(BTRCORE_IFCE_GDBUS_GEN_SRC) $(BTRCORE_IFCE_GDBUS_SRC)
-libbtrCoreIfceGdbus_la_CFLAGS = $(FFI_CFLAGS) $(GLIB_CFLAGS) $(GIO_CFLAGS) $(GIO_UNIX_CFLAGS)
+libbtrCoreIfceGdbus_la_CFLAGS = $(FFI_CFLAGS) $(GLIB_CFLAGS) $(GIO_CFLAGS) $(GIO_UNIX_CFLAGS) -I$(BTRCORE_IFCE_PLATFORM_INC)
 libbtrCoreIfceGdbus_la_LIBADD = $(FFI_LIBS) $(GLIB_LIBS) $(GIO_LIBS) $(GIO_UNIX_LIBS)
 
 

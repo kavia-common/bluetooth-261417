@@ -1,33 +1,34 @@
-//------------------------------ tabstop = 4 ----------------------------------
-//
-// Copyright (C) 2021 Comcast Corporation
-//
-// All rights reserved.
-//
-// This software is protected by copyright laws of the United States
-// and of foreign countries. This material may also be protected by
-// patent laws of the United States and of foreign countries.
-//
-// This software is furnished under a license agreement and/or a
-// nondisclosure agreement and may only be used or copied in accordance
-// with the terms of those agreements.
-//
-// The mere transfer of this software does not imply any licenses of trade
-// secrets, proprietary technology, copyrights, patents, trademarks, or
-// any other form of intellectual property whatsoever.
-//
-// Comcast Corporation retains all ownership rights.
-//
-//------------------------------ tabstop = 4 ----------------------------------
+/*
+ * If not stated otherwise in this file or this component's Licenses.txt file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2023 RDK Management
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+*/
+/* 
+ * @file dbusCommon.h
+ * 
+*/
 
-#ifndef XH_DBUSCOMMON_H
-#define XH_DBUSCOMMON_H
+#ifndef __DBUSCOMMON_H__
+#define __DBUSCOMMON_H__
 
-#define _LOG_DOMAIN "xhDbusHelper"
+#define _LOG_DOMAIN "DbusHelper"
 
 inline const char *stringCoalesce(const char *str)
 {
     return str ? str : "(null)";
 }
 
-#endif //XH_DBUSCOMMON_H
+#endif //__DBUSCOMMON_H__

@@ -1,3 +1,26 @@
+/*
+ * If not stated otherwise in this file or this component's Licenses.txt file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2023 RDK Management
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+*/
+/*
+ * btr_leAdvGDBusTest.c
+ * Test for Advertisement
+*/
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -85,10 +108,10 @@ int main(int argc, char *argv[])
     };
 
     int option_index = 0;
-    int c = getopt_long(argc, argv, "a:en:y", long_options, &option_index);
-    if (c == -1)
+    int opt = getopt_long(argc, argv, "a:en:y", long_options, &option_index);
+    if (opt == -1)
       break;
-    switch (c) {
+    switch (opt) {
       case 'b':
         ctx->bus_name = g_strdup(optarg);
         break;
@@ -168,18 +191,15 @@ void bleconfd_on_bus_acquired(GDBusConnection *bus, const gchar *name, gpointer 
     ctx);
 
   // 1. build services
-  BluezObjectSkeleton *device_info =
-    device_information_service_export(ctx->object_manager, ctx->bus_root_path);
-
+  BluezObjectSkeleton *device_info_service =
+      device_information_service_export(ctx->object_manager, ctx->bus_root_path);
+  (void)device_info_service;
+  
+#ifdef LE_MODE
   BluezObjectSkeleton *rdk_setup_service =
-    rdk_setup_service_export(ctx->object_manager, ctx->bus_root_path);
-
-  BluezObjectSkeleton *tx_service =
-    tx_service_export(ctx->object_manager, ctx->bus_root_path);
-
-  (void)device_info;
+      rdk_setup_service_export(ctx->object_manager, ctx->bus_root_path);
   (void)rdk_setup_service;
-  (void)tx_service;
+#endif
 
   // g_autofree gchar* path = NULL;
   // g_object_get(G_OBJECT(device_info), "g-object-path", &path, NULL);
@@ -189,25 +209,24 @@ void bleconfd_on_bus_acquired(GDBusConnection *bus, const gchar *name, gpointer 
   // 2. create advertisement (TODO): advertise the RDK setup service as the primary
   // service, not deviceinfo
   const char *const advertised_services[] = {
-    "0x180a",
-    NULL
-  };
+      "0x180a",
+      NULL};
 
   // TODO: where should localname come from?
   gchar *local_name = "MY_BEACON";
-  g_autoptr (BluezLEAdvertisement1) adv = serviceAdvertisementCreate(
-    advertised_services,
-    local_name,
-    true,
-    5);
+  g_autoptr(BluezLEAdvertisement1) adv = serviceAdvertisementCreate(
+      advertised_services,
+      local_name,
+      true,
+      5);
   app_advertisement_setup(adv);
 
   // 3. export all objects
-  g_autoptr (BluezObjectSkeleton) advertisement_skeleton =
-    bluez_object_skeleton_new(advertisement_object_path);
+  g_autoptr(BluezObjectSkeleton) advertisement_skeleton =
+      bluez_object_skeleton_new(advertisement_object_path);
   bluez_object_skeleton_set_leadvertisement1(advertisement_skeleton, adv);
   g_dbus_object_manager_server_export(ctx->object_manager,
-    G_DBUS_OBJECT_SKELETON(advertisement_skeleton));
+                                      G_DBUS_OBJECT_SKELETON(advertisement_skeleton));
 
   g_dbus_object_manager_server_set_connection(ctx->object_manager, ctx->bus);
 }
