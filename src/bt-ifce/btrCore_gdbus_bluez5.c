@@ -3369,11 +3369,11 @@ btrCore_BTLEGattOps(
     case enBTLeGattOpReadValue:
     {
         BTRCORELOG_INFO("enBTLeGattOpReadValue\n");
-        BTRCORELOG_DEBUG("device address is %s and Property value is %s \n", pstBTDeviceInfo->pcAddress, propertyValue);
 
-        /* Update data to the LE layer */
+        /* Update data to the LE layer, it's only for event notify when working as GATT server */
         if (apstlhBtIfce->fpcBTLeGattPath) {
             apstlhBtIfce->fpcBTLeGattPath(aenIfceType, aenGattOp, lpcPath, pstBTDeviceInfo->pcAddress, enBTDevStPropChanged, propertyValue, apstlhBtIfce->pcBLePathUserData);
+            BTRCORELOG_DEBUG("device address is %s and Property value is %s \n", pstBTDeviceInfo->pcAddress, propertyValue);
         }
     }
     break;
@@ -3466,7 +3466,7 @@ BtrCore_BTLeGattCharReadCb(BluezGattCharacteristic1 *object,
     value = bluez_gatt_characteristic1_get_value(object);
     BTRCORELOG_INFO("Getting value from reading properties: %s\n", g_variant_get_bytestring(value));
     bluez_gatt_characteristic1_complete_read_value(object, invocation, value);
-    btrCore_BTLEGattOps(object, gpstlhBtIfce, enBTGattCharacteristic, enBTLeGattOpReadValue);
+//    btrCore_BTLEGattOps(object, gpstlhBtIfce, enBTGattCharacteristic, enBTLeGattOpReadValue);
     return TRUE;
 }
 
