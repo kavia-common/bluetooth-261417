@@ -25,7 +25,7 @@ bin_PROGRAMS = btrCoreTest
 
 btrCoreTest_SOURCES = btrCore_test.c
 btrCoreTest_CFLAGS = $(INCLUDE_FILES) $(GLIB_CFLAGS) $(SAFEC_CFLAGS)
-btrCoreTest_LDADD = $(top_builddir)/src/libbtrCore.la $(GLIB_LIBS) $(SAFEC_LFLAGS)
+btrCoreTest_LDADD = $(top_builddir)/src/libbtrCore.la $(top_builddir)/src/bt-ifce/libbtrCoreIfce.la $(GLIB_LIBS) $(SAFEC_LFLAGS)
 
 if BTR_IFCE_GDBUS_BLUEZ5
 bin_PROGRAMS += btrLeAdvGDBusTest btrLeAutoPairGDBusTest

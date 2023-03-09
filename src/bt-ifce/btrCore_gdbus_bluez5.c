@@ -48,6 +48,7 @@
 #include <bluezAPI/util/agentHelper.h>
 #include <bleconfd/deviceinfo.h>
 #include <bleconfd/gatt.h>
+#include <btrCore_platform_spec.h>
 
 #ifdef LIBSYSWRAPPER_BUILD
 #include "secure_wrapper.h"
@@ -128,6 +129,7 @@ typedef struct _stBtIfceHdl {
     char                                    pcLeDeviceCurrState[BT_MAX_STR_LEN];
     char                                    pcLeDeviceAddress[BT_MAX_STR_LEN];
     char                                    pcMediaCurrState[BT_MAX_STR_LEN];
+    char                                    BatteryOTAControlPath[BT_MAX_STR_LEN];
 
     stBTAdapterInfo                         lstBTAdapterInfo;
     stBTDeviceInfo                          lstBTDeviceInfo;
@@ -151,14 +153,20 @@ typedef struct _stBtIfceHdl {
 
     char                                    AdapPathInfo[BT_MAX_ADAPTERS][BT_MAX_DEV_PATH_LEN];
     char                                    DevPathInfo[BT_MAX_DEVICES][BT_MAX_DEV_PATH_LEN];
+
+    /*TODO : Include a seperate structure to store the GATT related
+     * objects,Flags,proxies and signal handlers.
+     */
     char                                    GattCharDevPath[BT_MAX_NUM_GATT_CHAR][BT_MAX_STR_LEN];
     char                                    GattSerDevPath[BT_MAX_NUM_GATT_SERVICE][BT_MAX_STR_LEN];
     char                                    GattDesDevPath[BT_MAX_NUM_GATT_DESC][BT_MAX_STR_LEN];
+    char                                    GattCharNotifyPath[BT_MAX_NOTIFY_CHAR_PATH][BT_MAX_STR_LEN];
 
     int                                     DevCount;
     int                                     GattCharDevCount;
     int                                     GattSerDevCount;
     int                                     GattDesDevCount;
+    int                                     GattCharNotifyDevCount;
 
     gulong                                  GattCharSignalHandlerID[BT_MAX_NUM_GATT_CHAR];
     gulong                                  GattSerSignalHandlerID[BT_MAX_NUM_GATT_SERVICE];
@@ -171,6 +179,9 @@ typedef struct _stBtIfceHdl {
     BluezGattCharacteristic1                *GattCharProxyList[BT_MAX_NUM_GATT_CHAR];
     BluezGattService1                       *GattSerProxyList[BT_MAX_NUM_GATT_SERVICE];
     BluezGattDescriptor1                    *GattDesProxyList[BT_MAX_NUM_GATT_DESC];
+
+    FILE                                    *BatteryFirmFilep;
+    BluezGattCharacteristic1                *BatteryDevProxy;
 
 } stBtIfceHdl;
 
@@ -204,6 +215,7 @@ static int btrCore_BTReqPasskeyCB (const gchar *lpcPath, void *apvUserData);
 static int btrCore_BTReqAutherizationCB (const gchar *lpcPath, void *apvUserData);
 static int btrCore_BTReqConfirmationCB (const gchar *lpcPath, guint ui32PassCode, void *apvUserData);
 static void btrCore_BTAdvReleaseCB(const char *apBtAdapter, gpointer apvUserData);
+static void btrCore_BTFirmwareUpdateCb (BluezGattCharacteristic1 *proxy,GAsyncResult *res,gpointer data);
 
 /*  Local Op Threads Prototypes */
 static gpointer btrCore_g_main_loop_Task (gpointer appvMainLoop);
@@ -1055,12 +1067,14 @@ BtrCore_BTInitGetConnection (
     pstlhBtIfce->ui32DevLost                    = 0;
 
     pstlhBtIfce->ui32IsAdapterDiscovering       = 0;
+    memset(pstlhBtIfce->BatteryOTAControlPath,     '\0', sizeof(char) * BT_MAX_STR_LEN);
 
     memset(pstlhBtIfce->pcBTVersion,        '\0', sizeof(char) * BT_MAX_STR_LEN);
     memset(pstlhBtIfce->pcDeviceCurrState,  '\0', sizeof(char) * BT_MAX_STR_LEN);
     memset(pstlhBtIfce->pcLeDeviceCurrState,'\0', sizeof(char) * BT_MAX_STR_LEN);
     memset(pstlhBtIfce->pcLeDeviceAddress,  '\0', sizeof(char) * BT_MAX_STR_LEN);
     memset(pstlhBtIfce->pcMediaCurrState,   '\0', sizeof(char) * BT_MAX_STR_LEN);
+    memset(pstlhBtIfce->BatteryOTAControlPath, '\0', sizeof(char) * BT_MAX_STR_LEN);
 
     memset(&pstlhBtIfce->lstBTAdapterInfo, 0, sizeof(stBTAdapterInfo));
     memset(&pstlhBtIfce->lstBTDeviceInfo, 0, sizeof(stBTDeviceInfo));
@@ -1116,6 +1130,9 @@ BtrCore_BTInitGetConnection (
     pstlhBtIfce->DevCount = 0;
     pstlhBtIfce->GattSerDevCount = 0;
     pstlhBtIfce->GattDesDevCount = 0;
+    pstlhBtIfce->GattCharNotifyDevCount = 0;
+    pstlhBtIfce->BatteryFirmFilep = NULL;
+    pstlhBtIfce->BatteryDevProxy = NULL;
 
     BTRCORELOG_INFO ("GDBus Debug DBus Connection Name %s\n", g_dbus_connection_get_unique_name (lcon));
     pstlhBtIfce->pGDBusConn = lcon;
@@ -3472,7 +3489,7 @@ BtrCore_BTLeGattCharReadCb(BluezGattCharacteristic1 *object,
     value = bluez_gatt_characteristic1_get_value(object);
     BTRCORELOG_INFO("Getting value from reading properties: %s\n", g_variant_get_bytestring(value));
     bluez_gatt_characteristic1_complete_read_value(object, invocation, value);
-//    btrCore_BTLEGattOps(object, gpstlhBtIfce, enBTGattCharacteristic, enBTLeGattOpReadValue);
+    btrCore_BTLEGattOps(object, gpstlhBtIfce, enBTGattCharacteristic, enBTLeGattOpReadValue);
     return TRUE;
 }
 
@@ -3575,11 +3592,12 @@ BtrCore_BTSetGattCharCb(gatt_characteristic_desc_t *gattChar, const uint8_t nFla
     }
 }
 
-int BtrCore_BTRegisterLeGatt(
+int
+BtrCore_BTRegisterLeGatt (
     void *apstBtIfceHdl,
     const char *apBtAdapter,
-    stBTLeGattInfo *apstBTLeGattInfo)
-{
+    stBTLeGattInfo *apstBTLeGattInfo
+) {
     stBtIfceHdl *pstlhBtIfce = (stBtIfceHdl *)apstBtIfceHdl;
     BTRCORELOG_INFO("Register le gatt\n");
     memset(&gLstGattInfo, 0, sizeof(gLstGattInfo));
@@ -3625,10 +3643,11 @@ int BtrCore_BTRegisterLeGatt(
     return 0;
 }
 
-int BtrCore_BTUnRegisterLeGatt(
+int
+BtrCore_BTUnRegisterLeGatt (
     void *apstBtIfceHdl,
-    const char *apBtAdapter)
-{
+    const char *apBtAdapter
+) {
     stBtIfceHdl *pstlhBtIfce = (stBtIfceHdl *)apstBtIfceHdl;
     BTRCORELOG_INFO("UnRegister le gatt\n");
 
@@ -3649,6 +3668,200 @@ int BtrCore_BTReleaseAdvertisement(
     BTRCORELOG_INFO("Release Advertisement\n");
 
     bleAdvRelease();
+    return 0;
+}
+
+int
+BtrCore_BTBatteryWriteOTAControl (
+   void*        apstBtIfceHdl,
+   const char*  apBtGattPath,
+   const char*  uuid,
+   int          value
+) {
+    stBtIfceHdl*   pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
+    BluezGattCharacteristic1* lDBusGattCharProxy = NULL;
+    int  index = 0;
+
+    BTRCORELOG_INFO("In BtrCore_BTBatteryWriteOTAControl\n");
+
+    while (index < pstlhBtIfce->GattCharDevCount) {
+        if (strcmp(pstlhBtIfce->GattCharDevPath[index],apBtGattPath) == 0) {
+            break;
+         }
+         index++;
+    }
+
+    lDBusGattCharProxy = pstlhBtIfce->GattCharProxyList[index];
+
+    BTRCORELOG_INFO("Stored the OTA control Path...\n");
+    strncpy(pstlhBtIfce->BatteryOTAControlPath,apBtGattPath,BT_MAX_STR_LEN - 1);
+
+    if (value == 0) {
+        BTRCORELOG_INFO("In Start OTA \n");
+        GVariantBuilder b;
+        guint value[] = { 0 };
+        g_variant_builder_init(&b, G_VARIANT_TYPE("a{sv}"));
+        g_variant_builder_add(&b, "{sv}", "offset", g_variant_new_uint16(0));
+        g_variant_builder_add(&b, "{sv}", "type", g_variant_new_string("request"));
+        GVariant *dict = g_variant_builder_end(&b);
+
+        bluez_gatt_characteristic1_call_write_value(lDBusGattCharProxy,
+                    g_variant_new_from_data(G_VARIANT_TYPE("ay"), value, 1, TRUE, NULL, NULL),
+                    dict,
+                    NULL,
+                    (GAsyncReadyCallback)btrCore_BTGattCharWriteValueCb,
+                    pstlhBtIfce);
+    } else if (value == 3) {
+        BTRCORELOG_INFO("In end OTA\n");
+        GVariantBuilder b;
+        guint value[] = { 3 };
+        g_variant_builder_init(&b, G_VARIANT_TYPE("a{sv}"));
+        g_variant_builder_add(&b, "{sv}", "offset", g_variant_new_uint16(0));
+        g_variant_builder_add(&b, "{sv}", "type", g_variant_new_string("request"));
+        GVariant *dict = g_variant_builder_end(&b);
+
+        bluez_gatt_characteristic1_call_write_value(lDBusGattCharProxy,
+                    g_variant_new_from_data(G_VARIANT_TYPE("ay"), value, 1, TRUE, NULL, NULL),
+                    dict,
+                    NULL,
+                    (GAsyncReadyCallback)btrCore_BTGattCharWriteValueCb,
+                    pstlhBtIfce);
+    } else {
+        BTRCORELOG_INFO("Wrong value for OTA control \n");
+        return -1;
+    }
+
+    return 0;
+}
+
+int
+BtrCore_BTBatterySetLED (
+    void*           apstBtIfceHdl,
+    const char*     apBtGattPath,
+    const char*     uuid
+) {
+    stBtIfceHdl*              pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
+    BluezGattCharacteristic1* lDBusGattCharProxy = NULL;
+    int  index = 0;
+
+    BTRCORELOG_INFO("In BtrCore_BTBatterySetLED\n");
+    while (index < pstlhBtIfce->GattCharDevCount) {
+        if (strcmp(pstlhBtIfce->GattCharDevPath[index],apBtGattPath) == 0) {
+            break;
+        }
+        index++;
+    }
+
+    lDBusGattCharProxy = pstlhBtIfce->GattCharProxyList[index];
+    BTRCORELOG_INFO("setting XBB led to green");
+
+    guint8 value[] = { 0xfa, 0x64, 0x93, 0xa4, 0x97, 0xb5, 0x62, 0xd3 };
+
+    GVariantBuilder builder;
+    g_variant_builder_init(&builder, G_VARIANT_TYPE("a{sv}"));
+    g_variant_builder_add(&builder, "{sv}", "offset", g_variant_new_uint16(0));
+    g_variant_builder_add(&builder, "{sv}", "type", g_variant_new_string("request"));
+
+    bluez_gatt_characteristic1_call_write_value(lDBusGattCharProxy,
+                     g_variant_new_from_data(G_VARIANT_TYPE("ay"), value, 8, TRUE, NULL, NULL),
+                     g_variant_builder_end(&builder),
+                     NULL,
+                     (GAsyncReadyCallback)btrCore_BTGattCharWriteValueCb,
+                     pstlhBtIfce);
+   return 0;
+}
+
+static gint BtrCore_BTFirmwareUpdate(stBtIfceHdl*  pstlhBtIfce)
+{
+    gsize fw_transfer_bytes_read;
+    GByteArray *fw_transfer_buffer;
+ 
+    BTRCORELOG_INFO("In BtrCore_BTFirmwareUpdate \n");
+    fw_transfer_buffer = g_byte_array_sized_new(200);
+    fw_transfer_bytes_read = fread(fw_transfer_buffer->data, 1, 200, pstlhBtIfce->BatteryFirmFilep);
+
+    if (fw_transfer_bytes_read > 0) {
+        GVariantBuilder builder;
+        g_variant_builder_init(&builder, G_VARIANT_TYPE("a{sv}"));
+        g_variant_builder_add(&builder, "{sv}", "offset", g_variant_new_uint16(0));
+        g_variant_builder_add(&builder, "{sv}", "type", g_variant_new_string("request"));
+
+        bluez_gatt_characteristic1_call_write_value(pstlhBtIfce->BatteryDevProxy,
+                         g_variant_new_from_data(G_VARIANT_TYPE("ay"), fw_transfer_buffer->data, fw_transfer_bytes_read, TRUE, NULL, NULL),
+                         g_variant_builder_end(&builder),
+                         NULL,
+                         (GAsyncReadyCallback)btrCore_BTFirmwareUpdateCb,
+                         pstlhBtIfce);
+    } else {
+        int ret = 0;
+        BTRCORELOG_INFO(" >>>> Firmware upgrade completed <<<<\n");
+        ret = BtrCore_BTBatteryWriteOTAControl(pstlhBtIfce,pstlhBtIfce->BatteryOTAControlPath,"f7bf3564-fb6d-4e53-88a4-5e37e0326063",3);
+        if (ret == 0) {
+            BTRCORELOG_INFO("End OTA Control success\n");
+        } else {
+            BTRCORELOG_INFO("End OTA Control failure\n");
+        }
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static void
+btrCore_BTFirmwareUpdateCb (
+    BluezGattCharacteristic1 *proxy,
+    GAsyncResult *res,
+    gpointer data
+) {
+    GError *error = NULL;
+    gboolean result;
+    stBtIfceHdl*    pstlhBtIfce = (stBtIfceHdl*)data;
+
+    result = bluez_gatt_characteristic1_call_write_value_finish(proxy,res,&error);
+
+    BTRCORELOG_INFO("In Data write callback\n");
+    if (result == TRUE && error == NULL) {
+        BTRCORELOG_INFO("Bytes written\n");
+        g_timeout_add(40,G_SOURCE_FUNC(BtrCore_BTFirmwareUpdate),pstlhBtIfce);
+    } else {
+        BTRCORELOG_INFO("Failed to do firmware upgrade\n");
+    }
+}
+
+int
+BtrCore_BTBatteryOTADataTransfer (
+   void*        apstBtIfceHdl,
+   const char*  apBtGattPath,
+   const char*  uuid,
+   char*        FileName
+) {
+    stBtIfceHdl*              pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
+    int  index = 0,ret;
+    char FilePath[BT_MAX_STR_LEN] = "/etc/";
+
+    while (index < pstlhBtIfce->GattCharDevCount) {
+        if (strcmp(pstlhBtIfce->GattCharDevPath[index],apBtGattPath) == 0) {
+            break;
+        }
+        index++;
+    }
+ 
+    pstlhBtIfce->BatteryDevProxy = pstlhBtIfce->GattCharProxyList[index];
+    strcat(FilePath,FileName);
+
+    pstlhBtIfce->BatteryFirmFilep = fopen(FilePath, "rb");
+
+    if (!pstlhBtIfce->BatteryFirmFilep) {
+        BTRCORELOG_ERROR("Failed to open file for firmware upgrade\n");
+        return -1;
+    }
+
+    ret = BtrCore_BTFirmwareUpdate(pstlhBtIfce);
+
+    if (ret == 0) {
+        BTRCORELOG_INFO(" starting firmware upgrade was successfull \n");
+    } else {
+        BTRCORELOG_INFO(" Initiating Firmware upgrade failed \n");
+    }
+
     return 0;
 }
 
@@ -4260,6 +4473,28 @@ btrCore_bluezSignalDeviceChangedCb (
                 if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
                 }
             }
+
+            gchar **uuid = NULL;
+            int count = 0,i;
+            gboolean IsBattery = FALSE;
+
+            uuid = bluez_device1_dup_uuids(proxy);
+
+            while (uuid && (uuid[count] != NULL)) {
+                if (!strcmp(uuid[count],BT_UUID_GATT_BATTERY_SPECIFIC_1) || !strcmp(uuid[count],BT_UUID_GATT_BATTERY_SPECIFIC_2)) {
+                    IsBattery = TRUE;
+                }
+                count++;
+            }
+
+            if (bPaired && IsBattery && pstBTDeviceInfo->bConnected) {
+                for (i=0; i<pstlhBtIfce->GattCharNotifyDevCount ;i++) {
+                    if (pstlhBtIfce->fpcBTLeGattPath) {
+                        pstlhBtIfce->fpcBTLeGattPath(enBTGattCharacteristic, enBTLeGattOpUnknown, pstlhBtIfce->GattCharNotifyPath[i], pstBTDeviceInfo->pcAddress, enBTDevStPropChanged, NULL, pstlhBtIfce->pcBLePathUserData);
+                    }
+                    sleep(1);
+                }
+            }
         }
         /* Added the check bConnectEvent since the connected event was received 
          * before the paired event on pair/Connect with XBB.
@@ -4737,7 +4972,23 @@ btrCore_bluezDeviceAppearedCb (
                  * For debugging purpose we will remove it in future.
                  */
                 //btrCore_BTGetGattProperty(pstlhBtIfce,object,interface_name);
+                BluezGattCharacteristic1 *lDBusGattCharProxy = pstlhBtIfce->GattCharProxyList[pstlhBtIfce->GattCharDevCount];
                 pstlhBtIfce->GattCharDevCount++;
+                const gchar * const* arg = NULL;
+                arg = bluez_gatt_characteristic1_get_flags(lDBusGattCharProxy);
+                if (arg != NULL) {
+                   while (*arg != NULL) {
+                       BTRCORELOG_DEBUG("> Characteristic - flag - %s <\n",*arg);
+                       if (!strcmp(*arg,"notify")) {
+                           memset(pstlhBtIfce->GattCharNotifyPath[pstlhBtIfce->GattCharNotifyDevCount],'\0',BT_MAX_STR_LEN);
+                           strncpy(pstlhBtIfce->GattCharNotifyPath[pstlhBtIfce->GattCharNotifyDevCount],object,BT_MAX_STR_LEN - 1);
+                           pstlhBtIfce->GattCharNotifyDevCount++;
+                           break;
+                       }
+                   arg++;
+                   }
+                }
+
                 if (!i32OpRet) {
                     if (pstlhBtIfce->fpcBTLeGattPath) {
                         pstlhBtIfce->fpcBTLeGattPath(enBTGattCharacteristic, enBTLeGattOpUnknown, object, pstBTDeviceInfo->pcAddress, enBTDevStFound, NULL, pstlhBtIfce->pcBLePathUserData);

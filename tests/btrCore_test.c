@@ -522,6 +522,7 @@ printMenu (
 
     fprintf( stderr, "50. Install agent for capability choice (GDbus way): 0 = DisplayOnly, 1 = DisplayYesNo, 2 = KeyboardOnly, 3 = NoInputNoOutput and 4 = KeyboardDisplay \n");
     fprintf( stderr, "52. Uninstall agent - allows device-initiated pairing\n");
+    fprintf( stderr, "53. Flashing firmware upgrade\n");
 
     fprintf( stderr, "88. debug test\n");
     fprintf( stderr, "99. Exit\n");

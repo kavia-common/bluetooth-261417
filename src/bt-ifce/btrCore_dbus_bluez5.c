@@ -7259,6 +7259,49 @@ BtrCore_BTPerformLeGattOp (
     return 0;
 }
 
+int
+BtrCore_BTBatteryWriteOTAControl (
+   void*        apstBtIfceHdl,
+   const char*  apBtGattPath,
+   const char*  uuid,
+   int          value
+) {
+   (void)apstBtIfceHdl;
+   (void)apBtGattPath;
+   (void)uuid;
+   (void)value;
+
+    return -1;
+}
+
+int
+BtrCore_BTBatterySetLED (
+    void*           apstBtIfceHdl,
+    const char*     apBtGattPath,
+    const char*     uuid
+) {
+    (void)apstBtIfceHdl;
+    (void)apBtGattPath;
+    (void)uuid;
+
+    return -1;
+}
+
+int
+BtrCore_BTBatteryOTADataTransfer (
+   void*        apstBtIfceHdl,
+   const char*  apBtGattPath,
+   const char*  uuid,
+   char*        FileName
+) {
+   (void)apstBtIfceHdl;
+   (void)apBtGattPath;
+   (void)uuid;
+   (void)FileName;
+
+    return -1;
+}
+
 
 int
 BtrCore_BTSendReceiveMessages (

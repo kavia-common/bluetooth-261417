@@ -146,6 +146,10 @@ enBTRCoreRet BTRCore_LE_GetGattProperty (tBTRCoreLeHdl hBTRCoreLe, tBTRCoreDevId
 enBTRCoreRet BtrCore_LE_PerformGattOp (tBTRCoreLeHdl hBTRCoreLe, tBTRCoreDevId atBTRCoreDevId,
                                        const char* apBtUuid, enBTRCoreLEGattOp aenBTRCoreLEGattOp, char* apLeOpArg, char* rpLeOpRes);
 
+enBTRCoreRet BtrCore_LE_BatteryOTATransfer (tBTRCoreLeHdl hBTRCoreLe,tBTRCoreDevId atBTRCoreDevId,const char*  apcBtUuid,char *FileName);
+enBTRCoreRet BtrCore_LE_BatterySetLED (tBTRCoreLeHdl hBTRCoreLe,tBTRCoreDevId atBTRCoreDevId,const char* apcBtUuid);
+enBTRCoreRet BtrCore_LE_BatteryWriteOTAControl (tBTRCoreLeHdl hBTRCoreLe,tBTRCoreDevId atBTRCoreDevId,const char* apcBtUuid,int value);
+
 /**
  * @brief  This API is used to invoke method calls to RegisterAdvertisement and RegisterApplication to 
  *         begin LE advertising

@@ -5431,6 +5431,134 @@ BTRCore_GetLEProperty (
     return enBTRCoreSuccess;
 }
 
+enBTRCoreRet
+BTRCore_BatteryWriteOTAControl (
+    tBTRCoreHandle    hBTRCore,
+    tBTRCoreDevId     aBTRCoreDevId,
+    const char*       apBtUuid,
+    int value
+) {
+    
+    BTRCORELOG_INFO("In BTRCore_BatteryWriteOTAControl\n");
+    stBTRCoreHdl*   pstlhBTRCore = NULL;
+    stBTRCoreBTDevice* pstKnownDev  = NULL;
+    tBTRCoreDevId       ltBTRCoreDevId = 0;
+    int                 i32LoopIdx     = 0;
+
+    if (!hBTRCore || !apBtUuid) {
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
+    }
+
+     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+
+    if (pstlhBTRCore->numOfPairedDevices) {
+        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+            pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+        }
+        else {
+            for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+                if (aBTRCoreDevId == pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+                    pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+                    break;
+                }
+            }
+        }
+    }
+
+    if (pstKnownDev) {
+        ltBTRCoreDevId = pstKnownDev->tDeviceId;
+    }
+    BtrCore_LE_BatteryWriteOTAControl(pstlhBTRCore->leHdl,ltBTRCoreDevId,apBtUuid,value);
+
+    return 0;
+}
+
+enBTRCoreRet
+BTRCore_BatterySetLED (
+    tBTRCoreHandle    hBTRCore,
+    tBTRCoreDevId     aBTRCoreDevId,
+    const char*       apBtUuid
+) {
+    BTRCORELOG_INFO("In BTRCore_BatterySetLED\n");
+    stBTRCoreHdl*   pstlhBTRCore = NULL;
+    stBTRCoreBTDevice* pstKnownDev  = NULL;
+    tBTRCoreDevId       ltBTRCoreDevId = 0;
+    int                 i32LoopIdx     = 0;
+
+    if (!hBTRCore || !apBtUuid) {
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
+    }
+
+     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+
+    if (pstlhBTRCore->numOfPairedDevices) {
+        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+            pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+        }
+        else {
+            for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+                if (aBTRCoreDevId == pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+                    pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+                    break;
+                }
+            }
+        }
+    }
+
+    if (pstKnownDev) {
+        ltBTRCoreDevId = pstKnownDev->tDeviceId;
+    }
+    
+    BtrCore_LE_BatterySetLED(pstlhBTRCore->leHdl,ltBTRCoreDevId,apBtUuid);
+    return 0;
+}
+
+enBTRCoreRet
+BTRCore_BatteryOTADataTransfer (
+    tBTRCoreHandle    hBTRCore,
+    tBTRCoreDevId     aBTRCoreDevId,
+    const char*       apBtUuid,
+    char* FileName
+) {
+  BTRCORELOG_INFO("In BatteryOTADataTransfer\n");
+    stBTRCoreHdl*   pstlhBTRCore = NULL;
+    stBTRCoreBTDevice* pstKnownDev  = NULL;
+    tBTRCoreDevId       ltBTRCoreDevId = 0;
+    int                 i32LoopIdx     = 0;
+
+    if (!hBTRCore || !apBtUuid) {
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
+    }
+
+     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+
+    if (pstlhBTRCore->numOfPairedDevices) {
+        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+            pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[aBTRCoreDevId];
+        }
+        else {
+            for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+                if (aBTRCoreDevId == pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+                    BTRCORELOG_INFO("Device FOund in list \n");
+                    pstKnownDev = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+                    break;
+                }
+            }
+        }
+    }
+
+    if (pstKnownDev) {
+        ltBTRCoreDevId = pstKnownDev->tDeviceId;
+    }
+
+    BtrCore_LE_BatteryOTATransfer(pstlhBTRCore->leHdl,ltBTRCoreDevId,apBtUuid,FileName);
+    return 0;
+}
+
+
 enBTRCoreRet 
 BTRCore_PerformLEOp (
     tBTRCoreHandle    hBTRCore,

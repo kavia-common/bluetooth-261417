@@ -33,7 +33,7 @@ else !BTR_IFCE_DBUS_BLUEZ5
 if BTR_IFCE_GDBUS_BLUEZ5
 SUBDIRS += gdbus
 BTRCORE_IFCE_SRCS = btrCore_gdbus_bluez5.c
-BTRCORE_IFCE_BLUEZ_INC = -I${top_srcdir}/include/bt-ifce/gdbus
+BTRCORE_IFCE_BLUEZ_INC = -I${top_srcdir}/include/bt-ifce/gdbus -I${top_srcdir}/soc/include
 BTRCORE_IFCE_BLUEZ_LIB = $(top_builddir)/src/bt-ifce/gdbus/libbtrCoreIfceGdbus.la
 endif
 endif

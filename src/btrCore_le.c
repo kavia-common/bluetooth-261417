@@ -1616,6 +1616,118 @@ BTRCore_LE_GetGattProperty (
     return enBTRCoreSuccess;
 }
 
+enBTRCoreRet
+BtrCore_LE_BatteryOTATransfer (
+    tBTRCoreLeHdl   hBTRCoreLe,
+    tBTRCoreDevId   atBTRCoreDevId,
+    const char*     apcBtUuid,
+    char*           FileName
+) {
+    stBTRCoreLeHdl* lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
+    char            lpcBtLePath[BT_MAX_STR_LEN] = "\0";
+    enBTOpIfceType  lenBTOpIfceType   = enBTUnknown;
+
+    BTRCORELOG_INFO(" In BtrCore_LE_BatteryOTATransfer \n");
+
+    if (!hBTRCoreLe || !atBTRCoreDevId || !apcBtUuid) {
+       BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+       return enBTRCoreInvalidArg;
+    }
+
+    if (btrCore_LE_GetDataPath(lpstlhBTRCoreLe, atBTRCoreDevId, apcBtUuid, lpcBtLePath, &lenBTOpIfceType) != enBTRCoreSuccess) {
+       BTRCORELOG_ERROR ("Failed to get LE Path for UUID %s !!!\n", apcBtUuid);
+       return enBTRCoreFailure;
+    }
+
+    if (!lpcBtLePath[0]) {
+       BTRCORELOG_ERROR ("LE Path is NULL!!!\n");
+       return enBTRCoreFailure;
+    }
+
+    if (BtrCore_BTBatteryOTADataTransfer(lpstlhBTRCoreLe->btIfceHdl,
+                                         lpcBtLePath,
+                                         apcBtUuid,
+                                         FileName)) {
+        BTRCORELOG_ERROR("Failed to perform battery OTA Dtat Transfer on %s \n",apcBtUuid);
+        return enBTRCoreFailure;
+    }
+    return enBTRCoreSuccess;
+}
+
+enBTRCoreRet
+BtrCore_LE_BatterySetLED (
+    tBTRCoreLeHdl      hBTRCoreLe,
+    tBTRCoreDevId      atBTRCoreDevId,
+    const char*        apcBtUuid
+) {
+    stBTRCoreLeHdl* lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
+    char            lpcBtLePath[BT_MAX_STR_LEN] = "\0";
+    enBTOpIfceType  lenBTOpIfceType   = enBTUnknown;
+
+    BTRCORELOG_INFO("In BtrCore_LE_BatterySetLED \n");
+
+    if (!hBTRCoreLe || !atBTRCoreDevId || !apcBtUuid) {
+       BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+       return enBTRCoreInvalidArg;
+    }
+
+    if (btrCore_LE_GetDataPath(lpstlhBTRCoreLe, atBTRCoreDevId, apcBtUuid, lpcBtLePath, &lenBTOpIfceType) != enBTRCoreSuccess) {
+       BTRCORELOG_ERROR ("Failed to get LE Path for UUID %s !!!\n", apcBtUuid);
+       return enBTRCoreFailure;
+    }
+
+    if (!lpcBtLePath[0]) {
+       BTRCORELOG_ERROR ("LE Path is NULL!!!\n");
+       return enBTRCoreFailure;
+    }
+
+    if (BtrCore_BTBatterySetLED(lpstlhBTRCoreLe->btIfceHdl,
+                                         lpcBtLePath,
+                                         apcBtUuid)) {
+        BTRCORELOG_ERROR("Failed to perform battery Set LED on %s \n",apcBtUuid);
+        return enBTRCoreFailure;
+    }
+    return enBTRCoreSuccess;
+}
+
+enBTRCoreRet
+BtrCore_LE_BatteryWriteOTAControl (
+    tBTRCoreLeHdl      hBTRCoreLe,
+    tBTRCoreDevId      atBTRCoreDevId,
+    const char*        apcBtUuid,
+    int                value
+) {
+    stBTRCoreLeHdl* lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
+    char            lpcBtLePath[BT_MAX_STR_LEN] = "\0";
+    enBTOpIfceType  lenBTOpIfceType   = enBTUnknown;
+
+    BTRCORELOG_INFO("In BtrCore_LE_BatteryWriteOTAControl \n");
+
+    if (!hBTRCoreLe || !atBTRCoreDevId || !apcBtUuid) {
+       BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+       return enBTRCoreInvalidArg;
+    }
+
+    if (btrCore_LE_GetDataPath(lpstlhBTRCoreLe, atBTRCoreDevId, apcBtUuid, lpcBtLePath, &lenBTOpIfceType) != enBTRCoreSuccess) {
+       BTRCORELOG_ERROR ("Failed to get LE Path for UUID %s !!!\n", apcBtUuid);
+       return enBTRCoreFailure;
+    }
+
+    if (!lpcBtLePath[0]) {
+       BTRCORELOG_ERROR ("LE Path is NULL!!!\n");
+       return enBTRCoreFailure;
+    }
+
+    if (BtrCore_BTBatteryWriteOTAControl(lpstlhBTRCoreLe->btIfceHdl,
+                                         lpcBtLePath,
+                                         apcBtUuid,
+                                         value)) {
+        BTRCORELOG_ERROR("Failed to perform battery write OTA control on  %s \n",apcBtUuid);
+        return enBTRCoreFailure;
+    }
+    return enBTRCoreSuccess;
+}
+
 /* Get the UUIDs implicitly based on the Op type ? instead of getting it from the higher layer */
 enBTRCoreRet
 BtrCore_LE_PerformGattOp (

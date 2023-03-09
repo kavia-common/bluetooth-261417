@@ -145,8 +145,9 @@
 
 
 #define BT_MAX_NUM_GATT_SERVICE     6
-#define BT_MAX_NUM_GATT_CHAR        24
+#define BT_MAX_NUM_GATT_CHAR        28
 #define BT_MAX_NUM_GATT_DESC        6
+#define BT_MAX_NOTIFY_CHAR_PATH     10
 #define BT_MAX_GATT_OP_DATA_LEN     BT_MAX_STR_LEN * 3
 
 
@@ -1116,6 +1117,10 @@ int   BtrCore_BTFindServiceSupported(void* apBtConn, const char* apcDevPath, con
  * @retval Returns 0 on success, appropriate error code otherwise.
  */
 int   BtrCore_BTPerformAdapterOp (void* apBtConn, const char* apBtAdapter, const char* apBtAgentPath, const char* apcDevPath, enBTAdapterOp aenBTAdpOp);
+
+int BtrCore_BTBatteryOTADataTransfer (void* apstBtIfceHdl,const char* apBtGattPath,const char *uuid,char *FileName);
+int BtrCore_BTBatteryWriteOTAControl (void* apstBtIfceHdl,const char* apBtGattPath,const char *uuid,int value);
+int BtrCore_BTBatterySetLED (void* apstBtIfceHdl,const char* apBtGattPath,const char* uuid);
 
 /**
  * @brief  This API is used to run device connectable command.

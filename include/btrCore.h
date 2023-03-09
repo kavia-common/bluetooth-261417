@@ -815,6 +815,9 @@ enBTRCoreRet BTRCore_UnPairDevice (tBTRCoreHandle hBTRCore, tBTRCoreDevId aBTRCo
  * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
  */
 enBTRCoreRet BTRCore_GetListOfPairedDevices (tBTRCoreHandle hBTRCore, stBTRCorePairedDevicesCount *pListOfDevices);
+enBTRCoreRet BTRCore_BatteryWriteOTAControl (tBTRCoreHandle hBTRCore,tBTRCoreDevId aBTRCoreDevId,const char* apBtUuid,int value);
+enBTRCoreRet BTRCore_BatterySetLED (tBTRCoreHandle hBTRCore,tBTRCoreDevId aBTRCoreDevId,const char* apBtUuid);
+enBTRCoreRet BTRCore_BatteryOTADataTransfer (tBTRCoreHandle hBTRCore,tBTRCoreDevId aBTRCoreDevId,const char* apBtUuid,char *FileName);
 
 /**
  * @brief   This API checks the device entry in the scanned device list.
