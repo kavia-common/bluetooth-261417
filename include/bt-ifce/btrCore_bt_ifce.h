@@ -304,6 +304,7 @@ typedef enum _enBTAdapterProp {
     enBTAdPropDiscoverableTimeOut,
     enBTAdPropDiscoveryStatus,
     enBTAdPropPairable,
+    enBTAdPropAdvTimeout,
     enBTAdPropUnknown
 } enBTAdapterProp;
 
@@ -1431,6 +1432,17 @@ int BtrCore_BTRegisterLeGatt (void* apBtConn, const char* apBtAdapter, stBTLeGat
  * @retval Returns 0 on success, appropriate error code otherwise.
  */
 int BtrCore_BTUnRegisterLeGatt (void* apBtConn, const char* apBtAdapter);
+
+/**
+ * @brief  This API is used to invoke the bluez API gatt service method call UnRegisterApplication
+ *
+ * @param[in]  apstBtIfceHdl           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.
+ * @param[in]  apBtAdapter             Bluetooth adapter
+ *
+ * @return Returns the status of the operation.
+ * @retval Returns 0 on success, appropriate error code otherwise.
+ */
+int BtrCore_BTReleaseAdvertisement (void* apBtConn, const char* apBtAdapter);
 
 /**
  * @brief  This API is used to perform gatt services of the BT device .

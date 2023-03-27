@@ -203,6 +203,7 @@ static void btrCore_BTGattCharStopNotifyCb(BluezGattCharacteristic1 *proxy,GAsyn
 static int btrCore_BTReqPasskeyCB (const gchar *lpcPath, void *apvUserData);
 static int btrCore_BTReqAutherizationCB (const gchar *lpcPath, void *apvUserData);
 static int btrCore_BTReqConfirmationCB (const gchar *lpcPath, guint ui32PassCode, void *apvUserData);
+static void btrCore_BTAdvReleaseCB(const char *apBtAdapter, gpointer apvUserData);
 
 /*  Local Op Threads Prototypes */
 static gpointer btrCore_g_main_loop_Task (gpointer appvMainLoop);
@@ -216,6 +217,10 @@ static struct agentMethodCb agtIfaceCb = {
     .reqConfirmation = btrCore_BTReqConfirmationCB,
     .reqAuth = btrCore_BTReqAutherizationCB,
     .reqPasskey = btrCore_BTReqPasskeyCB,
+};
+
+static struct leadvertisement1Cb leAdvIfaceCb = {
+    .advRelease = btrCore_BTAdvReleaseCB,
 };
 
 #if 0
@@ -3436,6 +3441,7 @@ BtrCore_BTRegisterLeAdvertisement (
     int i=0;
     while((pstlhBtAdvInfo->ServiceUUID[i][0] != 0) && (i < BT_MAX_NUM_GATT_SERVICE)){
         plServiceUuid[i] = pstlhBtAdvInfo->ServiceUUID[i];
+        BTRCORELOG_DEBUG("Adv/Beacon Service UUID: %s\n", pstlhBtAdvInfo->ServiceUUID[i]);
         i++;
     }
     bleAdvInfo.serviceUuids = &plServiceUuid[0];
@@ -3444,7 +3450,7 @@ BtrCore_BTRegisterLeAdvertisement (
 
     // hard codede value so far. todo
     bleAdvInfo.discoverable = true;
-    bleAdvInfo.timeoutSecs = 64800; // 18 hrs
+    bleAdvInfo.timeoutSecs = 64805; // 18 hrs 5s, the second is in the middle of the activation checking timer
     bleAdvInfo.appearance = 0x0087;
     // the product id is already in the manf data
     // bleAdvInfo.productId = 0x0301;
@@ -3614,7 +3620,7 @@ int BtrCore_BTRegisterLeGatt(
     }
 
     bleGattServiceInit(&gLstGattInfo);
-    bleStartAdv(apBtAdapter, pstlhBtIfce);
+    bleStartAdv(apBtAdapter, &leAdvIfaceCb, pstlhBtIfce);
 
     return 0;
 }
@@ -3633,6 +3639,16 @@ int BtrCore_BTUnRegisterLeGatt(
     bleStopAdv(apBtAdapter, pstlhBtIfce);
     // todo, check the return of stop
     BTRCORELOG_INFO("stopAdv ......success\n");
+    return 0;
+}
+
+int BtrCore_BTReleaseAdvertisement(
+    void *apstBtIfceHdl,
+    const char *apBtAdapter)
+{
+    BTRCORELOG_INFO("Release Advertisement\n");
+
+    bleAdvRelease();
     return 0;
 }
 
@@ -5205,4 +5221,27 @@ btrCore_BTReqConfirmationCB (
     pstlhBtIfce->ui32cBConnAuthPassKey = ui32PassCode;
 
     return yesNo;
+}
+
+static void btrCore_BTAdvReleaseCB(const char *apBtAdapter, void *apvUserData){
+    stBtIfceHdl *pstlhBtIfce = (stBtIfceHdl *)apvUserData;
+    stBTAdapterInfo *pstBTAdapterInfo = NULL;
+
+    if (pstlhBtIfce != NULL)
+    {
+        pstBTAdapterInfo = &pstlhBtIfce->lstBTAdapterInfo;
+    }
+    else {
+        BTRCORELOG_INFO("User data was empty\n");
+        return;
+    }
+
+    BTRCORELOG_INFO("Advertisement released CB.\n");
+    if (pstlhBtIfce->fpcBAdapterStatusUpdate)
+    {
+        if (!pstlhBtIfce->fpcBAdapterStatusUpdate(enBTAdPropAdvTimeout, pstBTAdapterInfo, pstlhBtIfce->pcBAdapterStatusUserData))
+        {
+            BTRCORELOG_INFO("Adv released informed.\n");
+        }
+    }
 }

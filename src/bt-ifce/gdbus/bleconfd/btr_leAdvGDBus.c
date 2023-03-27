@@ -57,19 +57,35 @@ static void bleconfd_dump_context(bleconfd_t *ctx);
 static void bleconfd_on_app_registered(BluezApplication *app, gpointer user_data);
 static void bleconfd_on_app_unregistered(BluezApplication *app, gpointer user_data);
 
-void app_advertisement_setup(BluezLEAdvertisement1 *advertisement);
-
 static GDBusConnection *gConn = NULL;
 static BluezLEAdvertisement1 *gAdvIface = NULL;
 static bleconfd_t *gCtx = NULL;
 static char gAdvObjPath[256];
+static void *gBtLeAdvApstIfceHdl = NULL;
+static struct leadvertisement1Cb *gBtLeAdvCb  = NULL;
+static gulong timeout_handler_id = 0;
 
+static gboolean onAdvRelease(
+    BluezLEAdvertisement1 *object,
+    GDBusMethodInvocation *invocation) {
+    g_message("Advertisement timeout");
+    bluez_leadvertisement1_complete_release(object, invocation);
+
+    // informing up layer adv is gone
+    gBtLeAdvCb->advRelease(0, gBtLeAdvApstIfceHdl);
+    return TRUE;
+}
 
 static BluezLEAdvertisement1 *bleAdvertisementCreate(ble_adv_info_t *advInfo)
 {
     BluezLEAdvertisement1 *advObj = bluez_leadvertisement1_skeleton_new();
 
-    bluez_leadvertisement1_set_appearance(advObj, BLE_APPEARANCE_TABLET);
+    if (advObj == NULL) {
+        g_message("Unable to create Advertisement");
+        return NULL;
+    }
+
+    bluez_leadvertisement1_set_appearance(advObj, advInfo->appearance);
     bluez_leadvertisement1_set_type_(advObj, advInfo->advType);
 
     if (advInfo->timeoutSecs)
@@ -115,6 +131,14 @@ static BluezLEAdvertisement1 *bleAdvertisementCreate(ble_adv_info_t *advInfo)
     /*TODO:Work around, Need to identify exact root cause for the Flag setting as 0x01(Limited Discoverable)
       instead of 0x02 (General Discoverable) when setting discoverable_timeout from btMgrBus*/
     bluez_adapter1_set_discoverable_timeout((BluezAdapter1 *)advObj, 0);
+
+    // set callback for the timeout 
+    timeout_handler_id = g_signal_connect(advObj, "handle-release", G_CALLBACK(onAdvRelease), NULL);
+    if(timeout_handler_id == 0){
+        g_message("Failed to register the release signal");
+    } else{
+        g_message("Success to register the release signal");
+    }
 
     return advObj;
 }
@@ -173,7 +197,6 @@ static void bleAdvDeInit(void)
         releaseObj(G_OBJECT(gCtx->object_manager));
         gCtx->object_manager = NULL;
     }
-
     // release all char obj to avoid char error
     gatt_char_obj_release();
 
@@ -204,11 +227,15 @@ static void bleAdvDeInit(void)
         }
 
         gCtx->app = NULL;
+        gCtx->bus = NULL;
 
         g_message("bleconfd_ FREEING gCtx");
         g_free(gCtx);
         gCtx = NULL;
     }
+
+    gBtLeAdvApstIfceHdl = NULL;
+    gBtLeAdvCb = NULL;
 }
 
 static void bleconfd_on_app_unregistered(BluezApplication *__unused(app),
@@ -217,7 +244,9 @@ static void bleconfd_on_app_unregistered(BluezApplication *__unused(app),
     g_message("bleconfd_on_app_unregistered");
 }
 
-int bleStartAdv(const char *apBtAdapter, void *apstCbData)
+int bleStartAdv(const char *apBtAdapter,
+                struct leadvertisement1Cb *apstAdvCb,
+                void *apstBtLeAdvIfceHdl)
 {
     g_message("Registering Advertisement.");
     bleconfd_t *ctx = g_new0(bleconfd_t, 1);
@@ -233,7 +262,8 @@ int bleStartAdv(const char *apBtAdapter, void *apstCbData)
     bleconfd_init(gConn, ctx);
     bluezApplicationHelperRegister(ctx->app);
     gCtx = ctx;
-
+    gBtLeAdvApstIfceHdl = apstBtLeAdvIfceHdl;
+    gBtLeAdvCb = apstAdvCb;
     return 0;
 }
 
@@ -268,4 +298,20 @@ int bleStopAdv(const char *apBtAdapter, void *apstCbData)
     }
 
     return ret;
+}
+
+// clean up when adv timeout event
+void bleAdvRelease(void) {
+    g_message("Adv Timeout, Clean up.");
+    // disconnect the adv obj mgr to the adv path
+    g_dbus_object_manager_server_unexport(gCtx->object_manager, gAdvObjPath);
+    // disconnect the application from the obj mgr
+    bluez_gatt_manager1_call_unregister_application_sync(gCtx->app->gattManager,
+                                                         g_dbus_object_manager_get_object_path(G_DBUS_OBJECT_MANAGER(gCtx->app->objectManager)),
+                                                         NULL, /* cancellable */
+                                                         NULL);
+    // disconnect the timeout/release event
+    g_signal_handler_disconnect(gAdvIface, timeout_handler_id);
+    timeout_handler_id = 0;
+    bleAdvDeInit();
 }

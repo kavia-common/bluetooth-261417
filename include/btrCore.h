@@ -313,6 +313,7 @@ typedef struct _stBTRCoreAdapter {
     BOOLEAN         bFirstAvailable; /*search for first available BT adapater*/
     unsigned int    DiscoverableTimeout;
     BOOLEAN         bDiscovering;
+    BOOLEAN         bAdvertisingTimedout;
 } stBTRCoreAdapter;
 
 
@@ -1144,6 +1145,16 @@ enBTRCoreRet BTRCore_StartAdvertisement(tBTRCoreHandle hBTRCore);
  * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
  */
 enBTRCoreRet BTRCore_StopAdvertisement(tBTRCoreHandle  hBTRCore);
+
+/**
+ * @brief  This API is used to release advertisement registration
+ *
+ * @param[in]  hBTRCore                 Bluetooth core handle 
+ *
+ * @return  Returns the status of the operation.
+ * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
+ */
+enBTRCoreRet BTRCore_ReleaseAdvertisement(tBTRCoreHandle  hBTRCore);
 
 /**
  * @brief  This API is used to set advertisement type & name

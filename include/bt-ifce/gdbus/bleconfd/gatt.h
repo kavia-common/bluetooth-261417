@@ -67,9 +67,15 @@ typedef struct _ble_adv_info
     struct manufacturer_data manufacturer;
 } ble_adv_info_t;
 
+struct leadvertisement1Cb
+{
+    void (*advRelease)(const char *apBtAdapter, void *);
+};
+
 void bleAdvInit(ble_adv_info_t *bleAdvInfo);
-int bleStartAdv(const char *apBtAdapter, void *apstCbData);
+int bleStartAdv(const char *apBtAdapter, struct leadvertisement1Cb *, void *);
 int bleStopAdv(const char *apBtAdapter, void *apstCbData);
+void bleAdvRelease(void);
 
 typedef struct _gatt_char_description {
   gchar *name;

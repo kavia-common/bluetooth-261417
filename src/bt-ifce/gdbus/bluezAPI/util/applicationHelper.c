@@ -120,14 +120,9 @@ static void onGATTRegistered(GDBusMethodInvocation *invocation,
     else
     {
         g_warning("GATT registration failed: '%s'", error->message);
-
         bluezApplicationHelperUnregister(ctx);
     }
 
-    g_object_unref(ctx->gattManager);
-    ctx->gattManager = NULL;
-
-    bluezApplicationHelperRelease(ctx);
 }
 
 void onLEAdvertisementRegistered(GDBusMethodInvocation *invocation,
@@ -155,14 +150,8 @@ void onLEAdvertisementRegistered(GDBusMethodInvocation *invocation,
     else
     {
         g_warning("Failed to register LE advertisement at '%s': %s", ctx->leAdvPath, error->message);
-
         bluezApplicationHelperUnregister(ctx);
     }
-
-    g_object_unref(ctx->leAdvertisingManager);
-    ctx->leAdvertisingManager = NULL;
-
-    bluezApplicationHelperRelease(ctx);
 }
 
 #if 0

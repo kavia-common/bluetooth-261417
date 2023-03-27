@@ -220,6 +220,19 @@ enBTRCoreRet BTRCore_LE_SetEnableTxPower(tBTRCoreLeHdl hBTRCoreLe, BOOLEAN aTxPo
 enBTRCoreRet BTRCore_LE_StopAdvertisement(tBTRCoreLeHdl hBTRCoreLe, void* apBtConn, const char* apBtAdapter);
 
 /**
+ * @brief  This API is used to invoke method calls to UnRegisterAdvertisement and UnRegisterApplication to
+ *         stop LE advertising
+ *
+ * @param[in]  hBTRCoreLe               Handle to bluetooth low energy device interface.
+ * @param[in]  apBtConn                 Dbus connection..
+ * @param[in]  apBtAdapter              Bluetooth adapter address.
+ *
+ * @return  Returns the status of the operation.
+ * @retval  Returns enBTRCoreSuccess on success, appropiate error code otherwise.
+ */
+enBTRCoreRet BTRCore_LE_ReleaseAdvertisement(tBTRCoreLeHdl hBTRCoreLe, void* apBtConn, const char* apBtAdapter);
+
+/**
  * @brief  This API is used to add service info for the advertisement
  *
  * @param[in]  hBTRCoreLe               Handle to bluetooth low energy device interface.

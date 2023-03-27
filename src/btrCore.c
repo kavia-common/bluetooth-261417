@@ -2504,9 +2504,9 @@ btrCore_OutTask (
 
                         BTRCORELOG_TRACE ("stDiscoveryCbInfo.adapter.bDiscovering = %d, lpstBTRCoreAdapter->bDiscovering = %d\n",
                                 pstlhBTRCore->stDiscoveryCbInfo.adapter.bDiscovering, lpstBTRCoreAdapter->bDiscovering);
-
+                        BTRCORELOG_TRACE("Adv timeout: %d\n",lpstBTRCoreAdapter->bAdvertisingTimedout);
                         // invoke the callback to mgr only if the adapter's properties (such as its discovering state) changed
-                        if (pstlhBTRCore->stDiscoveryCbInfo.adapter.bDiscovering != lpstBTRCoreAdapter->bDiscovering)
+                        if ((pstlhBTRCore->stDiscoveryCbInfo.adapter.bDiscovering != lpstBTRCoreAdapter->bDiscovering) || lpstBTRCoreAdapter->bAdvertisingTimedout)
                         {
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeAdapter;
                             MEMCPY_S(&pstlhBTRCore->stDiscoveryCbInfo.adapter, sizeof(pstlhBTRCore->stDiscoveryCbInfo.adapter),lpstBTRCoreAdapter, sizeof(stBTRCoreAdapter));
@@ -5622,6 +5622,25 @@ BTRCore_StopAdvertisement (
 }
 
 enBTRCoreRet
+BTRCore_ReleaseAdvertisement (
+    tBTRCoreHandle  hBTRCore
+) {
+    stBTRCoreHdl*   pstlhBTRCore = NULL;
+    enBTRCoreRet    lenBTRCoreRet = enBTRCoreSuccess;
+
+    if (NULL == hBTRCore) {
+        BTRCORELOG_ERROR("enBTRCoreNotInitialized\n");
+        lenBTRCoreRet = enBTRCoreNotInitialized;
+    }
+    else {
+        pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+        lenBTRCoreRet = BTRCore_LE_ReleaseAdvertisement(pstlhBTRCore->leHdl, pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath);
+    }
+
+    return lenBTRCoreRet;
+}
+
+enBTRCoreRet
 BTRCore_GetPropertyValue (
     tBTRCoreHandle  hBTRCore,
     char*           aUUID,
@@ -5981,6 +6000,9 @@ btrCore_BTAdapterStatusUpdateCb (
             lstAdapterInfo.adapter_number, apstBTAdapterInfo->pcPath, apstBTAdapterInfo->bDiscovering);
 
     switch (aeBtAdapterProp) {
+    case enBTAdPropAdvTimeout:
+        // tiemout release cb to up layer
+        lstAdapterInfo.bAdvertisingTimedout = TRUE;
     case enBTAdPropDiscoveryStatus: {
         lstAdapterInfo.discoverable = apstBTAdapterInfo->bDiscoverable;
         lstAdapterInfo.bDiscovering = apstBTAdapterInfo->bDiscovering;
@@ -5993,6 +6015,7 @@ btrCore_BTAdapterStatusUpdateCb (
         }
         break;
     }
+
     case enBTAdPropUnknown: {
         break;
     }

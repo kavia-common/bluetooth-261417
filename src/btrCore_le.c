@@ -1075,7 +1075,35 @@ BTRCore_LE_StopAdvertisement (
                                     apBtAdapter)) {
         lenBTRCoreRet = enBTRCoreFailure;
     }
-    
+
+    // 'clean' gatt services
+    pstlhBTRCoreLe->stCustomAdv.numServiceUUID = 0;
+
+    return lenBTRCoreRet;
+}
+
+enBTRCoreRet
+BTRCore_LE_ReleaseAdvertisement (
+    tBTRCoreLeHdl  hBTRCoreLe,
+    void*          apBtConn,
+    const char*    apBtAdapter
+) {
+    stBTRCoreLeHdl*    pstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
+    enBTRCoreRet       lenBTRCoreRet = enBTRCoreSuccess;
+
+    if (!hBTRCoreLe || !apBtConn || !apBtAdapter) {
+        return enBTRCoreInvalidArg;
+    }
+
+    if (pstlhBTRCoreLe->btIfceHdl != apBtConn) {
+        BTRCORELOG_WARN("Incorrect Argument - btIfceHdl : Continue\n");
+    }
+
+    if (BtrCore_BTReleaseAdvertisement (apBtConn,
+                                    apBtAdapter)) {
+        lenBTRCoreRet = enBTRCoreFailure;
+    }
+
     // 'clean' gatt services
     pstlhBTRCoreLe->stCustomAdv.numServiceUUID = 0;
 
@@ -1272,7 +1300,8 @@ BTRCore_LE_RemoveGattServiceInfo (
             if (strncmp(lpstBTRGattService->serviceUuid, aUUID, strlen(aUUID)) == 0)
             {
                 MEMSET_S(lpstBTRGattService, sizeof(stBTRCoreLeGattService), '\0', sizeof(stBTRCoreLeGattService));
-                MEMCPY_S(lpstBTRGattService, sizeof(stBTRCoreLeGattService), &lpstlhBTRCoreLe->stBTRLeGattService[lSrvCnt], sizeof(stBTRCoreLeGattService));
+                MEMCPY_S(lpstBTRGattService, sizeof(stBTRCoreLeGattService), &lpstlhBTRCoreLe->stBTRLeGattService[lSrvCnt-1], sizeof(stBTRCoreLeGattService));
+                MEMSET_S(&lpstlhBTRCoreLe->stBTRLeGattService[lSrvCnt-1], sizeof(stBTRCoreLeGattService), '\0', sizeof(stBTRCoreLeGattService));                
                 lpstlhBTRCoreLe->ui16NumOfLocalGattServices -= 1;
                 *aNumGattServices = lpstlhBTRCoreLe->ui16NumOfLocalGattServices;
                 break;

@@ -6999,6 +6999,20 @@ BtrCore_BTUnRegisterLeGatt (
 
 
 int
+BtrCore_BTReleaseAdvertisement (
+    void*       apstBtIfceHdl,
+    const char* apBtAdapter
+) {
+    BTRCORELOG_INFO("Release Advertisement\n");
+   
+    (void)apstBtIfceHdl;
+    (void)apBtAdapter;
+
+    return -1;
+}
+
+
+int
 BtrCore_BTPerformLeGattOp (
     void*           apstBtIfceHdl,
     const char*     apBtGattPath,
