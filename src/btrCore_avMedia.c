@@ -587,6 +587,7 @@ btrCore_AVMedia_DeallocateUnhandledBrowserMemory (
 
         apstBrowser = apstBrowser->pvAVMediaParentItem;
         free ((void*)ptr);
+        //TODO: CID 44524 Out-of-bounds write (OVERRUN)
         ui32ArrayIdx[--ui8LoopIdx]++;
     }
 
@@ -778,7 +779,6 @@ btrCore_AVMedia_PlaybackPositionPolling (
     BTRCORELOG_INFO ("Started AVMedia Position Polling thread successfully...\n");
 
     pstlhBTRCoreAVM      = (stBTRCoreAVMediaHdl*)arg;
-    pstAVMediaStUserData = (stBTRCoreAVMediaStatusUserData*)pstlhBTRCoreAVM->pvThreadData;
 
     if (!pstlhBTRCoreAVM->fpcBBTRCoreAVMediaStatusUpdate || !pstlhBTRCoreAVM->pvThreadData) {
         BTRCORELOG_ERROR("Exiting.. Invalid stBTRCoreAVMediaHdl Data!!! | fpcBBTRCoreAVMediaStatusUpdate : %p | pvThreadData : %p\n"
@@ -795,7 +795,7 @@ btrCore_AVMedia_PlaybackPositionPolling (
     }
 
     lpstAVMediaPlayer   = &pstlhBTRCoreAVM->pstAVMediaPlayer;
-
+    mediaStatus.eAVMediaState = eBTRCoreAVMediaStUnknown;
 
     while (1) {
 
@@ -1578,16 +1578,23 @@ BTRCore_AVMedia_AcquireDataPath (
         return enBTRCoreFailure;
     }
 
-    if (!(lBtAVMediaRet = BtrCore_BTAcquireDevDataPath(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, apDataPath, apDataReadMTU, apDataWriteMTU)))
+    if (BtrCore_BTAcquireDevDataPath(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, apDataPath, apDataReadMTU, apDataWriteMTU)) {
+        BTRCORELOG_ERROR ("Failed to ReAcquire transport path %s\n", lpcAVMediaTransportPath);
+     }
+     else {
+        BTRCORELOG_INFO  ("Successfully ReAcquired transport path %s\n", lpcAVMediaTransportPath); 
         lenBTRCoreRet = enBTRCoreSuccess;
+     }
 
     lunBtOpMedTProp.enBtMediaTransportProp = enBTMedTPropDelay;
-    if ((lBtAVMediaRet = BtrCore_BTGetProp(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, enBTMediaTransport, lunBtOpMedTProp, &ui32Delay)))
-        lenBTRCoreRet = enBTRCoreFailure;
+    lBtAVMediaRet = BtrCore_BTGetProp(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, enBTMediaTransport, lunBtOpMedTProp, &ui32Delay);
+    if(lBtAVMediaRet)
+       lenBTRCoreRet = enBTRCoreFailure;
 
     lunBtOpMedTProp.enBtMediaTransportProp = enBTMedTPropVol;
-    if ((lBtAVMediaRet = BtrCore_BTGetProp(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, enBTMediaTransport, lunBtOpMedTProp, &ui16Vol)))
-        lenBTRCoreRet = enBTRCoreFailure;
+    lBtAVMediaRet = BtrCore_BTGetProp(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath, enBTMediaTransport, lunBtOpMedTProp, &ui16Vol);
+    if(lBtAVMediaRet)
+       lenBTRCoreRet = enBTRCoreFailure;
 
     *apui32Delay = ui32Delay;
     BTRCORELOG_INFO ("BTRCore_AVMedia_AcquireDataPath: Delay value = %d Volume = %d\n", ui32Delay, ui16Vol);
@@ -1626,8 +1633,9 @@ BTRCore_AVMedia_ReleaseDataPath (
     }
 
 
-    if (!(lBtAVMediaRet = BtrCore_BTReleaseDevDataPath(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath)))
-        lenBTRCoreRet = enBTRCoreSuccess;
+    lBtAVMediaRet = BtrCore_BTReleaseDevDataPath(pstlhBTRCoreAVM->btIfceHdl, lpcAVMediaTransportPath);
+    if(!lBtAVMediaRet)
+       lenBTRCoreRet = enBTRCoreSuccess;
 
     return lenBTRCoreRet;
 }
@@ -2880,14 +2888,12 @@ btrCore_AVMedia_TransportPathCb (
                     }
                 }
 
-                if (lpstBTAVMMediaSbcConfig) {
-                    lpstBTAVMMediaSbcConfig->channel_mode        =  lstBTMediaSbcConfig.channel_mode;
-                    lpstBTAVMMediaSbcConfig->allocation_method   =  lstBTMediaSbcConfig.allocation_method;
-                    lpstBTAVMMediaSbcConfig->subbands            =  lstBTMediaSbcConfig.subbands;
-                    lpstBTAVMMediaSbcConfig->block_length        =  lstBTMediaSbcConfig.block_length;
-                    lpstBTAVMMediaSbcConfig->min_bitpool         =  lstBTMediaSbcConfig.min_bitpool;
-                    i32BtRet = 0;
-                }
+                lpstBTAVMMediaSbcConfig->channel_mode        =  lstBTMediaSbcConfig.channel_mode;
+                lpstBTAVMMediaSbcConfig->allocation_method   =  lstBTMediaSbcConfig.allocation_method;
+                lpstBTAVMMediaSbcConfig->subbands            =  lstBTMediaSbcConfig.subbands;
+                lpstBTAVMMediaSbcConfig->block_length        =  lstBTMediaSbcConfig.block_length;
+                lpstBTAVMMediaSbcConfig->min_bitpool         =  lstBTMediaSbcConfig.min_bitpool;
+                i32BtRet = 0;
             }
         }
         else if (aenBTMediaType == enBTMediaTypePCM) {
@@ -3664,15 +3670,14 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
                     }
                 }
 
-                if (postEvent) {
-                    mediaStatus.eAVMediaState          = eBTRCoreAVMediaElementAdded;
-                    mediaElement->eAVMElementType      = btrCore_AVMedia_MapFolderTypeToElementType (apstBtMediaBsrUpdate->eMediaFolderType);
-                    mediaElement->ui32AVMediaElementId = lpstBroswer->ui32AVMediaItemId = apstBtMediaBsrUpdate->ui32BTMediaItemId;
-                    if ((mediaElement->bIsPlayable = lpstBroswer->bIsMediaItemPlayable)) {
-                        MEMCPY_S(&mediaElement->m_mediaTrackInfo, sizeof(&mediaElement->m_mediaTrackInfo),&lpstBroswer->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
-                    }
-                    strncpy(mediaElement->m_mediaElementName, lpstBroswer->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
+                mediaStatus.eAVMediaState          = eBTRCoreAVMediaElementAdded;
+                mediaElement->eAVMElementType      = btrCore_AVMedia_MapFolderTypeToElementType (apstBtMediaBsrUpdate->eMediaFolderType);
+                mediaElement->ui32AVMediaElementId = lpstBroswer->ui32AVMediaItemId = apstBtMediaBsrUpdate->ui32BTMediaItemId;
+                if ((mediaElement->bIsPlayable = lpstBroswer->bIsMediaItemPlayable)) {
+                     MEMCPY_S(&mediaElement->m_mediaTrackInfo, sizeof(mediaElement->m_mediaTrackInfo),&lpstBroswer->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                 }
+                strncpy(mediaElement->m_mediaElementName, lpstBroswer->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
+                postEvent = TRUE;
                 BTRCORELOG_DEBUG ("Storing Media Item %p:%s [ID: %llu]\n", lpstBroswer, lpstBroswer->pcAVMediaItemName, lpstBroswer->ui32AVMediaItemId);
             }
             else {

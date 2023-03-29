@@ -555,7 +555,7 @@ btrCore_LE_GetAllowedGattFlagValues (
     unsigned char  u8idx    = 0;
     unsigned char  maxFlags = 0;
 
-    if (!flags || !flags[0]) {
+    if (!flags) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return 0;
     }
@@ -855,9 +855,11 @@ btrCore_LE_UpdateLocalGattInfoCb (
             }
                 break;
             case enBTGattDescriptor: {
-                strncpy(lpstBTRCoreLeGattDesc->propertyValue, apValue, BT_MAX_GATT_OP_DATA_LEN - 1);
-                lstBtrLeInfo.pui8Uuid = lpstBTRCoreLeGattDesc->descUuid;
-                lstBtrLeInfo.pui8Value = lpstBTRCoreLeGattDesc->propertyValue;
+                if(lpstBTRCoreLeGattDesc) {  //CID 115335: Explicit null dereferenced
+                   strncpy(lpstBTRCoreLeGattDesc->propertyValue, apValue, BT_MAX_GATT_OP_DATA_LEN - 1);
+                   lstBtrLeInfo.pui8Uuid = lpstBTRCoreLeGattDesc->descUuid;
+                   lstBtrLeInfo.pui8Value = lpstBTRCoreLeGattDesc->propertyValue;
+                }
                 lstBtrLeInfo.enLeProp = enBTRCoreLEGPropDesc;
             }
                 break;
@@ -1123,22 +1125,18 @@ BTRCore_LE_SetAdvertisementInfo (
     if (NULL != lpstlhBTRCoreLe) {
         lpstBTRCoreLeCustAdv = &lpstlhBTRCoreLe->stCustomAdv;
 
-        if (!(strncmp(aAdvtType, "peripheral", BTRCORE_MAX_STR_LEN)) ||
-            !(strncmp(aAdvtType, "broadcast", BTRCORE_MAX_STR_LEN))) {
-            strncpy(lpstBTRCoreLeCustAdv->AdvertisementType, aAdvtType, BTRCORE_MAX_STR_LEN);
+        if (aAdvtType &&
+            (!(strncmp(aAdvtType, "peripheral", BTRCORE_MAX_STR_LEN)) ||
+             !(strncmp(aAdvtType, "broadcast", BTRCORE_MAX_STR_LEN)))) {
+            strncpy(lpstBTRCoreLeCustAdv->AdvertisementType, aAdvtType, BTRCORE_MAX_STR_LEN - 1);
             BTRCORELOG_INFO("Adv type : %s\n", lpstBTRCoreLeCustAdv->AdvertisementType);
             lenBTRCoreRet = enBTRCoreSuccess;
-        }
-        else {
-            lenBTRCoreRet = enBTRCoreInvalidArg;
         }
 
         if(NULL != aAdvtBeaconName) {
             strncpy(lpstBTRCoreLeCustAdv->BeaconName, aAdvtBeaconName, BTRCORE_MAX_STR_LEN);
             BTRCORELOG_INFO("Adv Name : %s\n", lpstBTRCoreLeCustAdv->BeaconName);
             lenBTRCoreRet = enBTRCoreSuccess;
-        }else {
-            lenBTRCoreRet = enBTRCoreInvalidArg;
         }
     }
 
@@ -1549,7 +1547,7 @@ BTRCore_LE_GetGattProperty (
             stBTRCoreLeGattChar*    pChar      = btrCore_LE_FindGattCharacteristic(pService, charPath);
             stBTRCoreLeGattDesc*    pDesc      = btrCore_LE_FindGattDescriptor(pChar, lpcBtLePath);
 
-            if (pDesc) {
+            if (!pDesc) {
                 BTRCORELOG_ERROR ("Failed to find pProfile|pService|pChar|pDesc : %p|%p|%p|%p\n", pProfile, pService, pChar, pDesc);
                 return enBTRCoreFailure;
             }
@@ -1816,7 +1814,8 @@ btrCore_LE_GattInfoCb (
                     }
 
                     if (pProfile && pProfile->ui16NumberOfGattService < BTR_MAX_GATT_SERVICE) {
-                        if (!(pService = btrCore_LE_FindGattService(pProfile, apBtGattPath))) {
+                        pService = btrCore_LE_FindGattService(pProfile, apBtGattPath);
+                        if(!pService) {
                             pService = &pProfile->astBTRGattService[pProfile->ui16NumberOfGattService];
                             strncpy(pService->serviceUuid, lBtUuid, BT_MAX_UUID_STR_LEN - 1);
                             strncpy(pService->servicePath, apBtGattPath, BTRCORE_MAX_STR_LEN - 1);
@@ -1860,7 +1859,8 @@ btrCore_LE_GattInfoCb (
 
                         if ((pService->ui16NumberOfGattChar < BTR_MAX_GATT_CHAR)) {
 
-                            if (!(pChar = btrCore_LE_FindGattCharacteristic(pService, apBtGattPath))) {
+                            pChar = btrCore_LE_FindGattCharacteristic(pService, apBtGattPath);
+                            if(!pChar) {
                                 char cFlags[BTR_MAX_GATT_CHAR_FLAGS][BT_MAX_UUID_STR_LEN];
                                 MEMSET_S(cFlags, sizeof(cFlags), 0, sizeof(cFlags));
                                 pChar = &pService->astBTRGattChar[pService->ui16NumberOfGattChar];
@@ -1930,7 +1930,8 @@ btrCore_LE_GattInfoCb (
 
                             if (pChar->ui16NumberOfGattDesc < BTR_MAX_GATT_DESC) {
 
-                                if (!(pDesc = btrCore_LE_FindGattDescriptor(pChar, apBtGattPath))) {
+                                pDesc = btrCore_LE_FindGattDescriptor(pChar, apBtGattPath);
+                                if(!pDesc) {
                                     char dFlags[BTR_MAX_GATT_DESC_FLAGS][BT_MAX_UUID_STR_LEN];
                                     MEMSET_S(dFlags, sizeof(dFlags), 0, sizeof(dFlags));
                                     pDesc = &pChar->atBTRGattDesc[pChar->ui16NumberOfGattDesc];

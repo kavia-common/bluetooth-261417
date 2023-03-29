@@ -298,7 +298,9 @@ getEncodedSBCFile (
 ) {
     char sbcEncodedFile[1024];
     fprintf(stderr, "%d\t: %s - Enter SBC File location...\n", __LINE__, __FUNCTION__);
-    if (scanf("%s", sbcEncodedFile)) {
+    /*if (scanf("%s", sbcEncodedFile)) {
+    }*/
+    if (fgets(sbcEncodedFile, sizeof(sbcEncodedFile), stdin)) {
     }
         getchar();//suck up a newline?
     return strdup(sbcEncodedFile);
@@ -311,7 +313,7 @@ getLeUuidString (
 ) {
     char leUuidString[64];
     fprintf(stderr, "%d\t: %s - Enter the UUID for Le device...\n", __LINE__, __FUNCTION__);
-    if (scanf("%s",leUuidString )) {
+    if (fgets(leUuidString,sizeof(leUuidString), stdin)) {
     }
         getchar();//suck up a newline?
     return strdup(leUuidString);
@@ -548,7 +550,9 @@ main (
 #ifndef LE_MODE
     char *sbcEncodedFileName = NULL;
 #endif
-    
+    int capNum = 3; // by default, "NoInputNoOutput"
+    char lpcBtVersion[64] = {'\0'};
+
     char myService[16];//for testing findService API
 
     appDataStruct stAppData;
@@ -1124,15 +1128,17 @@ main (
 
                 if (aenBTRCoreLeOp == enBTRCoreLeOpGWriteValue) {
                     fprintf(stderr, "\tEnter the Value to Write : ");
-                    if (scanf("%s", writeArg)) {
+                   /* if (scanf("%s", writeArg)) {
+                    }*/
+                    if(fgets(writeArg, sizeof(writeArg), stdin)) {
                     }
                 }
-                    
+
                 if (leUuidString) {
                    char val[BTRCORE_MAX_STR_LEN] = "\0";
                    BTRCore_PerformLEOp (lhBTRCore, devnum, leUuidString, aenBTRCoreLeOp, writeArg, val);
                    free(leUuidString);
-                   leUuidString = NULL; 
+                   leUuidString = NULL;
                    if (aenBTRCoreLeOp == 1) {
                       fprintf(stderr, "%d\t: %s - Obtained Value [%s]\n", __LINE__, __FUNCTION__, val  );
                    }
@@ -1165,8 +1171,6 @@ main (
 
         case 50:
             fprintf(stderr, "%d\t: %s - install agent for capability choice: 0 = DisplayOnly, 1 = DisplayYesNo, 2 = KeyboardOnly, 3 = NoInputNoOutput and 4 = KeyboardDisplay\n", __LINE__, __FUNCTION__);
-            int capNum = 3; // by default, "NoInputNoOutput"
-            char lpcBtVersion[64] = {'\0'};
             capNum = getChoice();
             BTRCore_RegisterAgent(lhBTRCore, capNum); // 2nd arg controls the mode
             BTRCore_GetVersionInfo(lhBTRCore, lpcBtVersion);
@@ -1174,8 +1178,7 @@ main (
         case 52:
             fprintf(stderr, "%d\t: %s - uninstall agent\n", __LINE__, __FUNCTION__);
             BTRCore_UnregisterAgent(lhBTRCore);
-            break;
-
+            break;        
         case 99:
             fprintf(stderr, "%d\t: %s - Quitting program!\n", __LINE__, __FUNCTION__);
             BTRCore_DeInit(lhBTRCore);

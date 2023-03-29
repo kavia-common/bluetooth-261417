@@ -4407,7 +4407,7 @@ BTRCore_GetDeviceMediaInfo (
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
     }
-    else if ((aBTRCoreDevId < 0) || !apstBTRCoreDevMediaInfo || !apstBTRCoreDevMediaInfo->pstBtrCoreDevMCodecInfo) {
+    else if (!apstBTRCoreDevMediaInfo || !apstBTRCoreDevMediaInfo->pstBtrCoreDevMCodecInfo) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return enBTRCoreInvalidArg;
     }
@@ -4600,7 +4600,7 @@ BTRCore_AcquireDeviceDataPath (
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
     }
-    else if (!aiDataPath || !aidataReadMTU || !aidataWriteMTU || !apui32Delay || (aBTRCoreDevId < 0)) {
+    else if (!aiDataPath || !aidataReadMTU || !aidataWriteMTU || !apui32Delay) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return enBTRCoreInvalidArg;
     }
@@ -4659,11 +4659,7 @@ BTRCore_ReleaseDeviceDataPath (
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
     }
-    else if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
-    }
-
+    
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
 
@@ -4731,7 +4727,6 @@ BTRCore_MediaControl (
     stBTRCoreDevStateInfo*  lpstKnownDevStInfo  = NULL;
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
 
-    BOOLEAN                 lbBTDeviceConnected = FALSE; 
     enBTRCoreAVMediaCtrl    lenBTRCoreAVMediaCtrl = 0;
     eBTRCoreAVMediaFlow     lenBTRCoreAVMediaFlow = eBTRCoreAVMediaFlowUnknown;
     stBTRCoreAVMediaCtData* lpstBTRCoreAVMCtData  = NULL;
@@ -4740,10 +4735,6 @@ BTRCore_MediaControl (
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
-    }
-    else if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
@@ -4755,7 +4746,7 @@ BTRCore_MediaControl (
         return lenBTRCoreRet;
     }
 
-    if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
+    if (pstKnownDevice->bDeviceConnected == FALSE) {
        BTRCORELOG_ERROR ("Device is not Connected!!!\n");
        return enBTRCoreFailure;
     }
@@ -4887,17 +4878,9 @@ BTRCore_GetMediaTrackInfo (
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
     enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
-    BOOLEAN                 lbBTDeviceConnected = FALSE; 
-
-
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
-    }
-
-    if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
@@ -4909,7 +4892,7 @@ BTRCore_GetMediaTrackInfo (
         return lenBTRCoreRet;
     }
 
-    if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
+    if (pstKnownDevice->bDeviceConnected == FALSE) {
        BTRCORELOG_ERROR ("Device is not Connected!!!\n");
        return enBTRCoreFailure;
     }
@@ -4943,17 +4926,9 @@ BTRCore_GetMediaElementTrackInfo (
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
     enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
-    BOOLEAN                 lbBTDeviceConnected = FALSE; 
-
-
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
-    }
-
-    if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
@@ -4965,7 +4940,7 @@ BTRCore_GetMediaElementTrackInfo (
         return lenBTRCoreRet;
     }
 
-    if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
+    if(pstKnownDevice->bDeviceConnected == FALSE) {
        BTRCORELOG_ERROR ("Device is not Connected!!!\n");
        return enBTRCoreFailure;
     }
@@ -5001,17 +4976,9 @@ BTRCore_GetMediaPositionInfo (
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
     enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
-    BOOLEAN                 lbBTDeviceConnected = FALSE; 
-
-
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
-    }
-
-    if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
@@ -5023,7 +4990,7 @@ BTRCore_GetMediaPositionInfo (
         return lenBTRCoreRet;
     }
 
-    if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
+    if(pstKnownDevice->bDeviceConnected == FALSE) {
        BTRCORELOG_ERROR ("Device is not Connected!!!\n");
        return enBTRCoreFailure;
     }
@@ -5059,17 +5026,9 @@ BTRCore_GetMediaProperty (
     enBTDeviceType          lenBTDeviceType     = enBTDevUnknown;
     enBTRCoreRet            lenBTRCoreRet       = enBTRCoreFailure;
 
-    BOOLEAN                 lbBTDeviceConnected = FALSE; 
-
-
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
-    }
-
-    if (aBTRCoreDevId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
@@ -5081,7 +5040,7 @@ BTRCore_GetMediaProperty (
         return lenBTRCoreRet;
     }
 
-    if ((lbBTDeviceConnected = pstKnownDevice->bDeviceConnected) == FALSE) {
+    if (pstKnownDevice->bDeviceConnected == FALSE) {
        BTRCORELOG_ERROR ("Device is not Connected!!!\n");
        return enBTRCoreFailure;
     }
@@ -5125,7 +5084,7 @@ BTRCore_SelectMediaElement (
         return enBTRCoreNotInitialized;
     }
 
-    if (aBTRCoreDevId < 0 || aBtrMediaElementId < 0) {
+    if (aBtrMediaElementId < 0) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return enBTRCoreInvalidArg;
     }
@@ -5231,7 +5190,7 @@ BTRCore_GetMediaElementList (
         return enBTRCoreNotInitialized;
     }
 
-    if (aBTRCoreDevId < 0 || aBtrMediaElementId < 0) {
+    if (aBtrMediaElementId < 0) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return enBTRCoreInvalidArg;
     }
@@ -5304,7 +5263,7 @@ BTRCore_SetMediaElementActive (
         return enBTRCoreNotInitialized;
     }
 
-    if (aBTRCoreDevId < 0 || aBtrMediaElementId < 0) {
+    if (aBtrMediaElementId < 0) {
         BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
         return enBTRCoreInvalidArg;
     }
@@ -5464,8 +5423,7 @@ BTRCore_GetLEProperty (
 
     return enBTRCoreSuccess;
 }
- 
-   
+
 enBTRCoreRet 
 BTRCore_PerformLEOp (
     tBTRCoreHandle    hBTRCore,
@@ -6003,6 +5961,16 @@ btrCore_BTAdapterStatusUpdateCb (
     case enBTAdPropAdvTimeout:
         // tiemout release cb to up layer
         lstAdapterInfo.bAdvertisingTimedout = TRUE;
+        lstAdapterInfo.discoverable = apstBTAdapterInfo->bDiscoverable;
+        lstAdapterInfo.bDiscovering = apstBTAdapterInfo->bDiscovering;
+
+        if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask,
+                enBTRCoreTaskOpProcess,
+                enBTRCoreTaskPTcBAdapterStatus,
+                &lstAdapterInfo)) != enBTRCoreSuccess) {
+            BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBAdapterStatus %d\n", lenBTRCoreRet);
+        }
+        break;
     case enBTAdPropDiscoveryStatus: {
         lstAdapterInfo.discoverable = apstBTAdapterInfo->bDiscoverable;
         lstAdapterInfo.bDiscovering = apstBTAdapterInfo->bDiscovering;

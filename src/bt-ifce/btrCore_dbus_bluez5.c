@@ -506,7 +506,7 @@ btrCore_BTGetDefaultAdapterPath (
     int             a = 0;
     int             b = 0;
     bool            adapterFound = FALSE;
-    char*           adapter_path;
+    char*           adapter_path = NULL;
     char            objectPath[BT_MAX_DEV_PATH_LEN] = {'\0'};
     char            objectData[BT_MAX_DEV_PATH_LEN] = {'\0'};
 
@@ -551,8 +551,10 @@ btrCore_BTGetDefaultAdapterPath (
                                 ////// getting default adapter path //////
 
                                 if (strcmp(dbusObject, BT_DBUS_BLUEZ_ADAPTER_PATH) == 0) {
-                                    apstlhBtIfce->pcBTDAdapterPath = strndup(adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
-                                    adapterFound = TRUE;
+                                    if(adapter_path) {
+                                       apstlhBtIfce->pcBTDAdapterPath = strndup(adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
+                                       adapterFound = TRUE;
+                                    }
                                     break;
                                 }
                             }
@@ -3369,8 +3371,8 @@ BtrCore_BTGetAdapterList (
     DBusMessage*    lpDBusReply = NULL;
     DBusMessageIter rootIter;
     bool            adapterFound = FALSE;
-    char*           adapter_path;
-    char*           dbusObject2;
+    char*           adapter_path = NULL;
+    char*           dbusObject2  = NULL;
     char            objectPath[BT_MAX_DEV_PATH_LEN] = {'\0'};
     char            objectData[BT_MAX_DEV_PATH_LEN] = {'\0'};
 
@@ -3427,7 +3429,8 @@ BtrCore_BTGetAdapterList (
                                 ////// getting all bluetooth adapters object paths //////
 
                                 if (strcmp(dbusObject, BT_DBUS_BLUEZ_ADAPTER_PATH) == 0) {
-                                    strncpy(&paths[d][0], adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
+                                    if(adapter_path)
+                                       strncpy(&paths[d][0], adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
                                     //strcpy(paths2+d,adapter_path);
                                     //paths2[d] = strdup(adapter_path);
                                     //BTRCORELOG_ERROR ("\n\n test");
@@ -4661,8 +4664,8 @@ BtrCore_BTGetPairedDeviceInfo (
     bool            adapterFound = FALSE;
 
     char*           pdeviceInterface = BT_DBUS_BLUEZ_DEVICE_PATH;
-    char*           adapter_path;
-    char*           dbusObject2;
+    char*           adapter_path = NULL;
+    char*           dbusObject2 = NULL;
     char            paths[BT_MAX_NUM_DEVICE][BT_MAX_DEV_PATH_LEN];
     char            objectPath[BT_MAX_DEV_PATH_LEN] = {'\0'};
     char            objectData[BT_MAX_DEV_PATH_LEN] = {'\0'};
@@ -4755,9 +4758,12 @@ BtrCore_BTGetPairedDeviceInfo (
                                             bool *device_prop = FALSE;
                                             dbus_message_iter_get_basic(&innerDictEntryIter3, &device_prop);
 
-                                            if (strcmp(dbusObject2, "Paired") == 0 && device_prop) {
-                                                strncpy(&paths[d][0], adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
-                                                ++d;
+                                            if (dbusObject2) {
+                                                if (strcmp(dbusObject2, "Paired") == 0 && device_prop) {
+                                                    if(adapter_path)
+                                                       strncpy(&paths[d][0], adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
+                                                    ++d;
+                                                }
                                             }
                                         }
                                     }
@@ -5011,7 +5017,7 @@ BtrCore_BTFindServiceSupported (
 
             // BTRCORELOG_ERROR ("Services: %s\n",value);
             if (apcDataString != NULL) {
-                STRCPY_S(apcDataString, sizeof(apcDataString), value); //TO DO: since size of destination varies
+                STRCPY_S(apcDataString, BT_MAX_STR_LEN*8, value); //TO DO: since size of destination varies
             }
 
             // lets strstr to see if "uuid value="<UUID>" is there
@@ -5076,7 +5082,6 @@ BtrCore_BTPerformAdapterOp (
         case enBTAdpOpRemovePairedDev:
         STRCPY_S(deviceOpString,sizeof(deviceOpString), "RemoveDevice");
         break;
-        case enBTAdpOpUnknown:
         default:
         rc = -1;
         break;
@@ -6184,8 +6189,7 @@ BtrCore_BTDevMediaControl (
                                                  BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH,
                                                  mediaOper);
     }
-    else
-    if (mediaProp[0]) {
+    else if (mediaProp != NULL) {
         lpDBusMsg = dbus_message_new_method_call(BT_DBUS_BLUEZ_PATH,
                                                  apMediaPlayerPath,
                                                  DBUS_INTERFACE_PROPERTIES,
@@ -6732,7 +6736,7 @@ BtrCore_BTRegisterLeAdvertisement (
     BTRCORELOG_INFO("Registering advertisement\n");
    
     MEMSET_S(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, BT_MAX_STR_LEN, '\0', BT_MAX_STR_LEN);
-    strncpy(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, apBtAdapter, strlen(apBtAdapter));
+    strncpy(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, apBtAdapter, BT_MAX_STR_LEN - 1);
     strncat(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath, BT_LE_GATT_SERVER_ADVERTISEMENT, (sizeof(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath) - strlen(pstlhBtIfce->stBTLeCustAdvt.pui8AdvertPath) -1));
 
     lpDBusMsg = dbus_message_new_method_call(BT_DBUS_BLUEZ_PATH,
@@ -8617,9 +8621,13 @@ btrCore_BTDBusConnectionFilterCb (
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_ITEM_PATH)) {
                                     BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_ITEM_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                                    unsigned int ui32DeviceIfceLen     = strstr(lpcDBusIface, "/player") - lpcDBusIface;
+                                    unsigned int ui32DeviceIfceLen     = 0;
                                     enBTDeviceType  lenBTDevType       = enBTDevUnknown;
                                     char* apcDevAddr                   = 0;
+
+                                    if (lpcDBusIface) {
+                                        ui32DeviceIfceLen = strstr(lpcDBusIface, "/player") - lpcDBusIface;
+                                    }
 
                                     if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                                         strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8630,7 +8638,7 @@ btrCore_BTDBusConnectionFilterCb (
                                         }
                                     }
 
-                                    if (strstr(lpcDBusIface, "NowPlaying")) {
+                                    if ((lpcDBusIface) && (strstr(lpcDBusIface, "NowPlaying"))) {
                                         stBTMediaBrowserUpdate mediaBrowserUpdate;
                                         MEMSET_S(&mediaBrowserUpdate, sizeof(stBTMediaBrowserUpdate), 0, sizeof(stBTMediaBrowserUpdate)); //CID:163772 - Uninitialized scalar variable
                                         BTRCORELOG_INFO ("MediaItem InterfacesAdded : %s\n", strstr(lpcDBusIface, "/NowPlaying"));
@@ -8710,7 +8718,7 @@ btrCore_BTDBusConnectionFilterCb (
                                             }
                                         }
                                     }
-                                    else if (strstr(lpcDBusIface, "Filesystem")) {
+                                    else if ((lpcDBusIface) && (strstr(lpcDBusIface, "Filesystem"))) {
                                         stBTMediaBrowserUpdate mediaBrowserUpdate;
                                         char apcMediaPlayerIfce[BT_MAX_STR_LEN] = {'\0'};
                                         unsigned int ui32MediaIfceLen   = strstr(lpcDBusIface, "/Filesystem") - lpcDBusIface;
@@ -8796,7 +8804,10 @@ btrCore_BTDBusConnectionFilterCb (
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_SERVICE_PATH)) {
                                     BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                                    unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                                    unsigned int ui32DeviceIfceLen = 0;
+                                    if(lpcDBusIface) {
+                                       ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                                    }
 
                                     if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                                         strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8812,7 +8823,10 @@ btrCore_BTDBusConnectionFilterCb (
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_CHAR_PATH)) {
                                     BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_CHAR_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                                    unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                                    unsigned int ui32DeviceIfceLen = 0;
+                                    if(lpcDBusIface) {
+                                       ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface;
+                                    }
 
                                     if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                                         strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8828,7 +8842,10 @@ btrCore_BTDBusConnectionFilterCb (
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH)) {
                                     BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                                    unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                                    unsigned int ui32DeviceIfceLen = 0;
+                                    if(lpcDBusIface) {
+                                       ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface;
+                                    }
 
                                     if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                                         strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8919,10 +8936,13 @@ btrCore_BTDBusConnectionFilterCb (
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_ITEM_PATH)) {
                         BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_MEDIA_ITEM_PATH);
                         char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                        unsigned int ui32DeviceIfceLen     = strstr(lpcDBusIface, "/player") - lpcDBusIface;
+                        unsigned int ui32DeviceIfceLen     = 0;
                         char* apcDevAddr                   = 0;
                         stBTMediaBrowserUpdate mediaBrowserUpdate;
 
+                        if(lpcDBusIface) {
+                           ui32DeviceIfceLen = strstr(lpcDBusIface, "/player") - lpcDBusIface;
+                        }
                         if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                             strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
                             i32OpRet = btrCore_BTGetDeviceInfo(apDBusConn, pstBTDeviceInfo, apcDeviceIfce);
@@ -8934,17 +8954,17 @@ btrCore_BTDBusConnectionFilterCb (
                                 i32OpRet = 0;
                            }
                         }
+                        if (lpcDBusIface) {
+                            if (strstr(lpcDBusIface, "/NowPlaying")) {
+                                BTRCORELOG_INFO ("MediaItem InterfacesRemoved : %s\n", strstr(lpcDBusIface, "/NowPlaying"));
+                            }
+                            else if (strstr(lpcDBusIface, "/Filesystem")) {
+                                BTRCORELOG_INFO ("MediaItem InterfacesRemoved : %s\n", strstr(lpcDBusIface, "/Filesystem"));
+                            }
 
-                        if (strstr(lpcDBusIface, "/NowPlaying")) {
-                            BTRCORELOG_INFO ("MediaItem InterfacesRemoved : %s\n", strstr(lpcDBusIface, "/NowPlaying"));
+                            mediaBrowserUpdate.ui32BTMediaItemId  = btrCore_BTGetMediaItemIdFromMediaPath (lpcDBusIface);
+                            strncpy(mediaBrowserUpdate.pcMediaItemPath, lpcDBusIface, BT_MAX_STR_LEN - 1);
                         }
-                        else if (strstr(lpcDBusIface, "/Filesystem")) {
-                            BTRCORELOG_INFO ("MediaItem InterfacesRemoved : %s\n", strstr(lpcDBusIface, "/Filesystem"));
-                        }
-
-                        mediaBrowserUpdate.ui32BTMediaItemId  = btrCore_BTGetMediaItemIdFromMediaPath (lpcDBusIface);
-                        strncpy(mediaBrowserUpdate.pcMediaItemPath, lpcDBusIface, BT_MAX_STR_LEN - 1);
-
                         if (!i32OpRet && pstlhBtIfce->fpcBTMediaBrowserPath) {
                             pstlhBtIfce->fpcBTMediaBrowserPath(&mediaBrowserUpdate, 0, apcDevAddr, pstlhBtIfce->pcBMediaBrowserPathUserData);
                         }
@@ -8956,7 +8976,10 @@ btrCore_BTDBusConnectionFilterCb (
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_SERVICE_PATH)) {
                         BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
                         char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                        unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                        unsigned int ui32DeviceIfceLen = 0;
+                        if (lpcDBusIface) {
+                            ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface;
+                        }
 
                         if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                             strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8972,7 +8995,10 @@ btrCore_BTDBusConnectionFilterCb (
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_CHAR_PATH  )) {
                         BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_GATT_CHAR_PATH);
                         char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                        unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                        unsigned int ui32DeviceIfceLen = 0;
+                        if (lpcDBusIface) {
+                            ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface;
+                        }
 
                         if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                             strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
@@ -8988,7 +9014,10 @@ btrCore_BTDBusConnectionFilterCb (
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH)) {
                         BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH);
                         char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
-                        unsigned int ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface; 
+                        unsigned int ui32DeviceIfceLen = 0;
+                        if (lpcDBusIface) {
+                            ui32DeviceIfceLen = strstr(lpcDBusIface, "/service") - lpcDBusIface;
+                         }
 
                         if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
                             strncpy(apcDeviceIfce, lpcDBusIface, ui32DeviceIfceLen);
