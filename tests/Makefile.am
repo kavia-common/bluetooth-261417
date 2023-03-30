@@ -22,6 +22,19 @@ INCLUDE_FILES =
 
 AM_CPPFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/include/safec
 bin_PROGRAMS = btrCoreTest
+
 btrCoreTest_SOURCES = btrCore_test.c
 btrCoreTest_CFLAGS = $(INCLUDE_FILES) $(GLIB_CFLAGS) $(SAFEC_CFLAGS)
 btrCoreTest_LDADD = $(top_builddir)/src/libbtrCore.la $(GLIB_LIBS) $(SAFEC_LFLAGS)
+
+if BTR_IFCE_GDBUS_BLUEZ5
+bin_PROGRAMS += btrLeAdvGDBusTest btrLeAutoPairGDBusTest
+
+btrLeAdvGDBusTest_SOURCES = btr_leAdvGDBusTest.c
+btrLeAdvGDBusTest_CFLAGS = $(INCLUDE_FILES) -I${top_srcdir}/include/bt-ifce/gdbus -I${top_srcdir}/include/bt-ifce/gdbus/bluezAPI -I${top_srcdir}/include/bt-ifce/gdbus/bleconfd $(FFI_CFLAGS) $(GLIB_CFLAGS) $(GIO_CFLAGS) $(GIO_UNIX_CFLAGS) $(SAFEC_CFLAGS)
+btrLeAdvGDBusTest_LDADD = $(top_builddir)/src/bt-ifce/gdbus/libbtrCoreIfceGdbus.la $(FFI_LIBS) $(GLIB_LIBS) $(GIO_LIBS) $(GIO_UNIX_LIBS) $(SAFEC_LFLAGS)
+
+btrLeAutoPairGDBusTest_SOURCES = btr_leAutoPairGDBusTest.c
+btrLeAutoPairGDBusTest_CFLAGS = $(INCLUDE_FILES) -I${top_srcdir}/include/bt-ifce/gdbus -I${top_srcdir}/include/bt-ifce/gdbus/bluezAPI -I${top_srcdir}/include/bt-ifce/gdbus/bleconfd $(FFI_CFLAGS) $(GLIB_CFLAGS) $(GIO_CFLAGS) $(GIO_UNIX_CFLAGS) $(SAFEC_CFLAGS)
+btrLeAutoPairGDBusTest_LDADD = $(top_builddir)/src/bt-ifce/gdbus/libbtrCoreIfceGdbus.la $(FFI_LIBS) $(GLIB_LIBS) $(GIO_LIBS) $(GIO_UNIX_LIBS)  $(SAFEC_LFLAGS)
+endif

@@ -113,6 +113,7 @@ typedef enum _enBTRCoreDeviceClass {
     enBTRCore_DC_HID_MouseKeyBoard  = 0x5C0u,
     enBTRCore_DC_HID_Joystick       = 0x504u,
     enBTRCore_DC_HID_GamePad        = 0x508u,
+    enBTRCore_DC_XBB                = 0x0a18u,
 
     enBTRCore_DC_Unknown            = 0x000u
 } enBTRCoreDeviceClass;
@@ -1145,14 +1146,16 @@ enBTRCoreRet BTRCore_StartAdvertisement(tBTRCoreHandle hBTRCore);
 enBTRCoreRet BTRCore_StopAdvertisement(tBTRCoreHandle  hBTRCore);
 
 /**
- * @brief  This API is used to set advertisement type
+ * @brief  This API is used to set advertisement type & name
  *
  * @param[in]  hBTRCore                 Bluetooth core handle 
+ * @param[in]  aAdvtType                Advertisement type
+ * @param[in]  aAdvtBeaconName          Advertisement name
  *
  * @return  Returns the status of the operation.
  * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
  */
-enBTRCoreRet BTRCore_SetAdvertisementType(tBTRCoreHandle hBTRCore, char *aAdvtType);
+enBTRCoreRet BTRCore_SetAdvertisementInfo(tBTRCoreHandle hBTRCore, char *aAdvtType, char *aAdvtBeaconName);
 
 /**
  * @brief  This API is used to set service UUIDs
@@ -1203,6 +1206,17 @@ enBTRCoreRet BTRCore_GetPropertyValue(tBTRCoreHandle hBTRCore, char *aUUID, char
  * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
  */
 enBTRCoreRet BTRCore_SetServiceInfo(tBTRCoreHandle hBTRCore, char *aUUID, BOOLEAN aServiceType);
+
+/**
+ * @brief  This API is used to Remove Service Info value
+ *
+ * @param[in]  hBTRCore                 Bluetooth core handle
+ * @param[in]  aUUID                    service with the UUID to be removed
+ *
+ * @return  Returns the status of the operation.
+ * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
+ */
+enBTRCoreRet BTRCore_RemoveServiceInfo(tBTRCoreHandle hBTRCore, char *aUUID);
 
 /**
  * @brief  This API is used to Set Gatt Info value

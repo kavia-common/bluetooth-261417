@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <limits.h>
 #include <signal.h>
@@ -103,11 +104,11 @@ static const DBusObjectPathVTable gDBusAgentVTable = {
 
 
 /* Callbacks */
-static fPtr_BtrCore_BTDevStatusUpdate_cB    gfpcBDevStatusUpdate = NULL;
-static fPtr_BtrCore_BTNegotiateMedia_cB     gfpcBNegotiateMedia = NULL;
-static fPtr_BtrCore_BTTransportPathMedia_cB gfpcBTransportPathMedia = NULL;
-static fPtr_BtrCore_BTConnIntim_cB          gfpcBConnectionIntimation = NULL;
-static fPtr_BtrCore_BTConnAuth_cB           gfpcBConnectionAuthentication = NULL;
+static fPtr_BtrCore_BTDevStatusUpdateCb    gfpcBDevStatusUpdate = NULL;
+static fPtr_BtrCore_BTNegotiateMediaCb     gfpcBNegotiateMedia = NULL;
+static fPtr_BtrCore_BTTransportPathMediaCb gfpcBTransportPathMedia = NULL;
+static fPtr_BtrCore_BTConnIntimCb          gfpcBConnectionIntimation = NULL;
+static fPtr_BtrCore_BTConnAuthCb           gfpcBConnectionAuthentication = NULL;
 
 
 /* Static Function Defs */
@@ -536,7 +537,7 @@ btrCore_BTAgentRequestConfirmation (
         //enBTDeviceType  lenBTDevType  = btrCore_BTMapDevClasstoDevType(lstBTDeviceInfo.ui32Class);
 
         BTRCORELOG_INFO ("calling ConnIntimation cb for %s - OpRet = %d\n", lpcPath, i32OpRet);
-        yesNo = gfpcBConnectionIntimation(enBTDevUnknown, &lstBTDeviceInfo, ui32PassCode, gpcBConnIntimUserData);
+        yesNo = gfpcBConnectionIntimation(enBTDevUnknown, &lstBTDeviceInfo, ui32PassCode, 1, gpcBConnIntimUserData);
     }
 
     gpcBConnAuthPassKey = ui32PassCode;
@@ -991,7 +992,7 @@ btrCore_BTMediaEndpointSelectConfiguration (
     }
 
     if (gfpcBNegotiateMedia) {
-        if(!(lpOutputMediaCaps = gfpcBNegotiateMedia(lpInputMediaCaps, gpcBNegMediaUserData))) {
+        if(gfpcBNegotiateMedia(lpInputMediaCaps, &lpOutputMediaCaps, 0, 0, gpcBNegMediaUserData)) {
             return dbus_message_new_error(apDBusMsg, "org.bluez.MediaEndpoint.Error.InvalidArguments", "Unable to select configuration");
         }
     }
@@ -1008,10 +1009,9 @@ btrCore_BTMediaEndpointSetConfiguration (
     DBusMessage*    apDBusMsg
 ) {
     const char* lDevTransportPath = NULL;
-    const char* lStoredDevTransportPath = NULL;
     const char* dev_path = NULL, *uuid = NULL, *routing = NULL;
     int codec = 0;
-    unsigned char* config = NULL;
+    char* config = NULL;
     int size = 0;
     int nrec= 0, inbandRingtone = 0;
     unsigned short int delay = 0;
@@ -1122,8 +1122,8 @@ btrCore_BTMediaEndpointSetConfiguration (
     gpcDevTransportPath = strdup(lDevTransportPath);
 
     if (gfpcBTransportPathMedia) {
-        if((lStoredDevTransportPath = gfpcBTransportPathMedia(lDevTransportPath, config, gpcBTransPathMediaUserData))) {
-            BTRCORELOG_INFO ("Stored - Transport Path 0x%p:%s\n", lStoredDevTransportPath, lStoredDevTransportPath);
+        if(!gfpcBTransportPathMedia(lDevTransportPath, uuid, config, enBTDevAudioSink, enBTMediaTypeSBC, gpcBTransPathMediaUserData)) {
+            BTRCORELOG_INFO ("Stored - Transport Path\n");
         }
     }
 
@@ -1138,7 +1138,6 @@ btrCore_BTMediaEndpointClearConfiguration (
     DBusMessage*    lpDBusReply = NULL;
     DBusMessageIter lDBusMsgIter;
     const char*     lDevTransportPath = NULL;
-    const char*     lStoredDevTransportPath = NULL;
 
     dbus_message_iter_init(apDBusMsg, &lDBusMsgIter);
     dbus_message_iter_get_basic(&lDBusMsgIter, &lDevTransportPath);
@@ -1150,7 +1149,7 @@ btrCore_BTMediaEndpointClearConfiguration (
     }
 
     if (gfpcBTransportPathMedia) {
-        if(!(lStoredDevTransportPath = gfpcBTransportPathMedia(lDevTransportPath, NULL, gpcBTransPathMediaUserData))) {
+        if(!gfpcBTransportPathMedia(lDevTransportPath, NULL, NULL, enBTDevAudioSink, enBTMediaTypeSBC, gpcBTransPathMediaUserData)) {
             BTRCORELOG_INFO ("Cleared - Transport Path %s\n", lDevTransportPath);
         }
     }
@@ -2417,8 +2416,8 @@ BtrCore_BTIsDeviceConnectable (
 ) {
     FILE*   lfpL2Ping = NULL;
     int     i32OpRet = -1;
-    char    lcpL2PingIp[64] = {'\0'};
-    char    lcpL2PingOp[512] = {'\0'};
+    char    lcpL2PingIp[BT_MAX_STR_LEN/2] = {'\0'};
+    char    lcpL2PingOp[BT_MAX_STR_LEN] = {'\0'};
 
     if (!gpDBusConn || (gpDBusConn != apBtConn))
         return -1;
@@ -2426,7 +2425,7 @@ BtrCore_BTIsDeviceConnectable (
     if (!apcDevPath)
         return -1;
 
-    snprintf(lcpL2PingIp, 128, "l2ping -i hci0 -c 3 -s 2 -d 2 %s", apcDevPath);
+    snprintf(lcpL2PingIp, BT_MAX_STR_LEN/2, "l2ping -i hci0 -c 3 -s 2 -d 2 %s", apcDevPath);
     BTRCORELOG_INFO ("lcpL2PingIp: %s\n", lcpL2PingIp);
 #ifdef LIBSYSWRAPPER_BUILD
     lfpL2Ping = v_secure_popen("r","l2ping -i hci0 -c 3 -s 2 -d 2 %s", apcDevPath);
@@ -2480,7 +2479,7 @@ BtrCore_BTConnectDevice (
     case enBTDevHFPHeadset:
         strncpy(larDBusIfce, "org.bluez.Headset", strlen("org.bluez.Headset"));
         break;
-    case enBTDevHFPHeadsetGateway:
+    case enBTDevHFPAudioGateway:
         strncpy(larDBusIfce, "org.bluez.HeadsetGateway", strlen("org.bluez.HeadsetGateway"));
         break;
     case enBTDevUnknown:
@@ -2535,7 +2534,7 @@ BtrCore_BTDisconnectDevice (
     case enBTDevHFPHeadset:
         strncpy(larDBusIfce, "org.bluez.Headset", strlen("org.bluez.Headset"));
         break;
-    case enBTDevHFPHeadsetGateway:
+    case enBTDevHFPAudioGateway:
         strncpy(larDBusIfce, "org.bluez.HeadsetGateway", strlen("org.bluez.HeadsetGateway"));
         break;
     case enBTDevUnknown:
@@ -2572,8 +2571,8 @@ BtrCore_BTRegisterMedia (
     void*           apBtConn,
     const char*     apBtAdapter,
     enBTDeviceType  aenBTDevType,
-    void*           apBtUUID,
-    void*           apBtMediaCodec,
+	enBTMediaType   aenBTMediaType,
+    const char*     apBtUUID,
     void*           apBtMediaCapabilities,
     int             apBtMediaCapabilitiesSize,
     int             abBtMediaDelayReportEnable
@@ -2587,9 +2586,31 @@ BtrCore_BTRegisterMedia (
     dbus_bool_t     lBtMediaDelayReport = FALSE;
 
     const char*     lpBtMediaType;
+	char            lBtMediaCodec;
+
 
     if (!gpDBusConn || (gpDBusConn != apBtConn))
         return -1;
+ 
+     switch (aenBTMediaType) {
+     case enBTMediaTypePCM:
+         lBtMediaCodec = BT_MEDIA_CODEC_PCM;
+         break;
+     case enBTMediaTypeSBC:
+         lBtMediaCodec = BT_MEDIA_CODEC_SBC;
+         break;
+     case enBTMediaTypeMP3:
+         lBtMediaCodec = BT_MEDIA_CODEC_MPEG12;
+         break;
+     case enBTMediaTypeAAC:
+         lBtMediaCodec = BT_MEDIA_CODEC_MPEG24;
+         break;
+     case enBTMediaTypeUnknown:
+     default:
+         lBtMediaCodec = BT_MEDIA_CODEC_SBC;
+         break;
+     }
+
 
     switch (aenBTDevType) {
     case enBTDevAudioSink:
@@ -2604,7 +2625,7 @@ BtrCore_BTRegisterMedia (
         lpBtMediaType = BT_MEDIA_A2DP_SOURCE_ENDPOINT; //TODO: Check if this is correct
         dbus_bus_add_match(gpDBusConn, "type='signal',interface='org.bluez.Headset'", NULL);
         break;
-    case enBTDevHFPHeadsetGateway:
+    case enBTDevHFPAudioGateway:
         lpBtMediaType = BT_MEDIA_A2DP_SOURCE_ENDPOINT; //TODO: Check if this is correct
         dbus_bus_add_match(gpDBusConn, "type='signal',interface='org.bluez.HeadsetGateway'", NULL);
         break;
@@ -2656,7 +2677,7 @@ BtrCore_BTRegisterMedia (
         dbus_message_iter_open_container (&lDBusMsgIterArr, DBUS_TYPE_DICT_ENTRY, NULL, &lDBusMsgIterDict);
             dbus_message_iter_append_basic (&lDBusMsgIterDict, DBUS_TYPE_STRING, &key);
             dbus_message_iter_open_container (&lDBusMsgIterDict, DBUS_TYPE_VARIANT, (char *)&type, &lDBusMsgIterVariant);
-                dbus_message_iter_append_basic (&lDBusMsgIterVariant, type, &apBtMediaCodec);
+                dbus_message_iter_append_basic (&lDBusMsgIterVariant, type, &lBtMediaCodec);
             dbus_message_iter_close_container (&lDBusMsgIterDict, &lDBusMsgIterVariant);
         dbus_message_iter_close_container (&lDBusMsgIterArr, &lDBusMsgIterDict);
     }
@@ -2677,8 +2698,8 @@ BtrCore_BTRegisterMedia (
         char*   key = "Capabilities";
         int     type = DBUS_TYPE_BYTE;
 
-        char array_type[5] = "a";
-        strncat (array_type, (char*)&type, sizeof(array_type));
+        char array_type[6] = "a";
+        strncat (array_type, (char*)&type, sizeof(array_type) - 1);
 
         dbus_message_iter_open_container (&lDBusMsgIterArr, DBUS_TYPE_DICT_ENTRY, NULL, &lDBusMsgIterDict);
             dbus_message_iter_append_basic (&lDBusMsgIterDict, DBUS_TYPE_STRING, &key);
@@ -2714,16 +2735,38 @@ int
 BtrCore_BTUnRegisterMedia (
     void*           apBtConn,
     const char*     apBtAdapter,
-    enBTDeviceType  aenBTDevType
+    enBTDeviceType  aenBTDevType,
+	enBTMediaType   aenBTMediaType
 ) {
     DBusMessage*    lpDBusMsg = NULL;
     dbus_bool_t     lDBusOp;
 
-    const char*      lpBtMediaType;
+    const char*     lpBtMediaType;
+	int             lBtMediaCodec;
 
     if (!gpDBusConn || (gpDBusConn != apBtConn))
         return -1;
 
+    switch (aenBTMediaType) {
+    case enBTMediaTypePCM:
+        lBtMediaCodec = BT_MEDIA_CODEC_PCM;
+        break;
+    case enBTMediaTypeSBC:
+        lBtMediaCodec = BT_MEDIA_CODEC_SBC;
+        break;
+    case enBTMediaTypeMP3:
+        lBtMediaCodec = BT_MEDIA_CODEC_MPEG12;
+        break;
+    case enBTMediaTypeAAC:
+        lBtMediaCodec = BT_MEDIA_CODEC_MPEG24;
+        break;
+    case enBTMediaTypeUnknown:
+    default:
+        lBtMediaCodec = BT_MEDIA_CODEC_SBC;
+        break;
+    }
+
+	(void)lBtMediaCodec;
     switch (aenBTDevType) {
     case enBTDevAudioSink:
         lpBtMediaType = BT_MEDIA_A2DP_SOURCE_ENDPOINT;
@@ -2734,7 +2777,7 @@ BtrCore_BTUnRegisterMedia (
     case enBTDevHFPHeadset:
         lpBtMediaType = BT_MEDIA_A2DP_SOURCE_ENDPOINT; //TODO: Check if this is correct
         break;
-    case enBTDevHFPHeadsetGateway:
+    case enBTDevHFPAudioGateway:
         lpBtMediaType = BT_MEDIA_A2DP_SOURCE_ENDPOINT; //TODO: Check if this is correct
         break;
     case enBTDevUnknown:
@@ -2779,7 +2822,7 @@ BtrCore_BTUnRegisterMedia (
     case enBTDevHFPHeadset:
         dbus_bus_remove_match(gpDBusConn, "type='signal',interface='org.bluez.Headset'", NULL);
         break;
-    case enBTDevHFPHeadsetGateway:
+    case enBTDevHFPAudioGateway:
         dbus_bus_remove_match(gpDBusConn, "type='signal',interface='org.bluez.HeadsetGateway'", NULL);
         break;
     case enBTDevUnknown:
@@ -2928,7 +2971,7 @@ BtrCore_BTSendReceiveMessages (
 int
 BtrCore_BTRegisterDevStatusUpdateCb (
     void*                               apBtConn,
-    fPtr_BtrCore_BTDevStatusUpdate_cB   afpcBDevStatusUpdate,
+    fPtr_BtrCore_BTDevStatusUpdateCb   	afpcBDevStatusUpdate,
     void*                               apUserData
 ) {
     if (!gpDBusConn || (gpDBusConn != apBtConn))
@@ -2947,7 +2990,7 @@ BtrCore_BTRegisterDevStatusUpdateCb (
 int
 BtrCore_BTRegisterMediaStatusUpdateCb (
     void*                                apBtConn, 
-    fPtr_BtrCore_BTMediaStatusUpdate_cB  afpcBMediaStatusUpdate,
+    fPtr_BtrCore_BTMediaStatusUpdateCb   afpcBMediaStatusUpdate,
     void*                                apUserData
 ) {
   /* Dummy Function */
@@ -2958,7 +3001,7 @@ BtrCore_BTRegisterMediaStatusUpdateCb (
 int
 BtrCore_BTRegisterConnIntimationCb (
     void*                       apBtConn,
-    fPtr_BtrCore_BTConnIntim_cB afpcBConnIntim,
+    fPtr_BtrCore_BTConnIntimCb  afpcBConnIntim,
     void*                       apUserData
 ) {
     if (!gpDBusConn || (gpDBusConn != apBtConn))
@@ -2977,7 +3020,7 @@ BtrCore_BTRegisterConnIntimationCb (
 int
 BtrCore_BTRegisterConnAuthCb (
     void*                       apBtConn,
-    fPtr_BtrCore_BTConnAuth_cB  afpcBConnAuth,
+    fPtr_BtrCore_BTConnAuthCb   afpcBConnAuth,
     void*                       apUserData
 ) {
     if (!gpDBusConn || (gpDBusConn != apBtConn))
@@ -2997,7 +3040,7 @@ int
 BtrCore_BTRegisterNegotiateMediaCb (
     void*                               apBtConn,
     const char*                         apBtAdapter,
-    fPtr_BtrCore_BTNegotiateMedia_cB    afpcBNegotiateMedia,
+    fPtr_BtrCore_BTNegotiateMediaCb     afpcBNegotiateMedia,
     void*                               apUserData
 ) {
     if (!gpDBusConn || (gpDBusConn != apBtConn))
@@ -3017,7 +3060,7 @@ int
 BtrCore_BTRegisterTransportPathMediaCb (
     void*                                   apBtConn,
     const char*                             apBtAdapter,
-    fPtr_BtrCore_BTTransportPathMedia_cB    afpcBTransportPathMedia,
+    fPtr_BtrCore_BTTransportPathMediaCb     afpcBTransportPathMedia,
     void*                                   apUserData
 ) {
     if (!gpDBusConn || (gpDBusConn != apBtConn))
@@ -3037,7 +3080,7 @@ int
 BtrCore_BTRegisterMediaPlayerPathCb (
     void*                                   apBtConn,
     const char*                             apBtAdapter,
-    fPtr_BtrCore_BTMediaPlayerPath_cB       afpcBTMediaPlayerPath,
+    fPtr_BtrCore_BTMediaPlayerPathCb        afpcBTMediaPlayerPath,
     void*                                   apUserData
 ) {
 
@@ -3048,14 +3091,13 @@ BtrCore_BTRegisterMediaPlayerPathCb (
 /* Control Media on Remote BT Device*/
 int
 BtrCore_BTDevMediaControl (
-    void*            apBtConn,
-    const char*      apDevPath,
-    void*             aBTMediaOper
+    void*            	apBtConn,
+    const char*      	apDevPath,
+    enBTMediaControlCmd aenBTMediaOper
 ) {
     dbus_bool_t      lDBusOp;
     DBusMessage*     lpDBusMsg      = NULL;
     char             mediaOper[16]  = {'\0'};
-    enBTMediaControl aenBTMediaOper = *(enBTMediaControl*)aBTMediaOper;
 
     if (!gpDBusConn || (gpDBusConn != apBtConn) || !apDevPath)
         return -1;
@@ -3151,8 +3193,12 @@ int   BtrCore_BTSetMediaProperty (void* apBtConn, const char* apBtAdapterPath, c
   return 0;
 }
 
-int   BtrCore_BTGetTrackInformation (void* apBtConn, const char* apBtmediaPlayerObjectPath, void* mediaTracktInfo)
-{
+int
+BtrCore_BTGetTrackInformation (
+	void* 				apBtConn,
+	const char* 		apBtmediaPlayerObjectPath,
+	stBTMediaTrackInfo* apstBTMediaTrackInfo
+) {
   /* Dummy Function */
   return 0;
 }

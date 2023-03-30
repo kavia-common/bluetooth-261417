@@ -121,6 +121,7 @@ typedef struct _stBTRCoreLeServData {
 } stBTRCoreLeServData;
 
 typedef struct _stBTRCoreLeCustomAdv {
+    char                    BeaconName[BT_MAX_STR_LEN];                                 /* Name of advertising packet : "XLESETUP-8713", etc. */
     char                    AdvertisementType[BT_MAX_STR_LEN];                          /* Type of advertising packet : "Broadcast"/"Peripheral" */
     char                    ServiceUUID[BT_MAX_NUM_GATT_SERVICE][BT_MAX_STR_LEN];       /* List of the UUIDs of the services supported by the device */
     int                     numServiceUUID;                                             /* Number of Services supported by the device */
@@ -365,7 +366,12 @@ btrCore_LE_isServiceSupported (
     if (!strcmp(lUUID, BTR_CORE_GATT_TILE_1) ||
         !strcmp(lUUID, BTR_CORE_GATT_TILE_2) ||
         !strcmp(lUUID, BTR_CORE_GATT_TILE_3) ||
-        !strcmp(lUUID, BTR_CORE_GEN_ATRIB)) {
+        !strcmp(lUUID, BTR_CORE_GEN_ATRIB) ||
+        !strcmp(lUUID, BTR_CORE_DEVICE_INFO) ||
+        !strcmp(lUUID, BTR_CORE_BATTERY_SERVICE) ||
+        !strcmp(lUUID, BTR_CORE_BATTERY_SERVICE_XBB_1) ||
+        !strcmp(lUUID, BTR_CORE_BATTERY_SERVICE_XBB_2) ||
+        !strcmp(lUUID, BTR_CORE_BATTERY_SERVICE_XBB_3)){
         isSupported = TRUE;
     } /* - Add further supported Services */
 
@@ -966,13 +972,80 @@ BTRCore_LE_StartAdvertisement (
         return enBTRCoreInvalidArg;
     }
 
+    stBTRCoreLeHdl *lpstlhBTRCoreLe = (stBTRCoreLeHdl *)hBTRCoreLe;
+
+    // parsing the adv data from uplayer
+    stBTLeCustomAdv lstBTRCoreLeAdvInfo;
+    stBTRCoreLeCustomAdv *plstBTRCoreLeAdvInfo = &lpstlhBTRCoreLe->stCustomAdv;
+    uint8_t index;
+
+    memset(&lstBTRCoreLeAdvInfo, 0, sizeof(stBTLeCustomAdv));
+
+    lstBTRCoreLeAdvInfo.bTxPower = plstBTRCoreLeAdvInfo->bTxPower;
+    lstBTRCoreLeAdvInfo.numServiceUUID = plstBTRCoreLeAdvInfo->numServiceUUID;
+    lstBTRCoreLeAdvInfo.numSolicitUUID = plstBTRCoreLeAdvInfo->numSolicitUUID;
+    memcpy(&lstBTRCoreLeAdvInfo.ManfData, &plstBTRCoreLeAdvInfo->ManfData, sizeof(stBTRCoreLeManfData));
+    memcpy(&lstBTRCoreLeAdvInfo.ServiceData, &plstBTRCoreLeAdvInfo->ServiceData, sizeof(stBTRCoreLeServData));
+    strncpy(lstBTRCoreLeAdvInfo.AdvertisementType, plstBTRCoreLeAdvInfo->AdvertisementType, BT_MAX_STR_LEN - 1);
+
+    for (index = 0; index < lstBTRCoreLeAdvInfo.numServiceUUID; index++)
+        strncpy(lstBTRCoreLeAdvInfo.ServiceUUID[index], plstBTRCoreLeAdvInfo->ServiceUUID[index], BT_MAX_STR_LEN - 1);
+
+    for (index = 0; index < lstBTRCoreLeAdvInfo.numSolicitUUID; index++)
+        strncpy(lstBTRCoreLeAdvInfo.SolicitUUID[index], plstBTRCoreLeAdvInfo->SolicitUUID[index], BT_MAX_STR_LEN - 1);
+
+     strncpy(lstBTRCoreLeAdvInfo.BeaconName, plstBTRCoreLeAdvInfo->BeaconName, BT_MAX_STR_LEN - 1);
+
+    // parsing the gattinfo from uplayer
+    stBTLeGattInfo lstBTRCoreLeGattInfo;
+    stBTLeGattService *apstBTRCoreLeGattService = lstBTRCoreLeGattInfo.astBTRGattService;
+    stBTRCoreLeGattService *lpstBTRLeGattService = lpstlhBTRCoreLe->stBTRLeGattService;
+
+    for (unsigned short lui16serviceIndex = 0; lui16serviceIndex < lpstlhBTRCoreLe->ui16NumOfLocalGattServices; lui16serviceIndex++)
+    {
+        apstBTRCoreLeGattService->serviceType = lpstBTRLeGattService->serviceType;
+        apstBTRCoreLeGattService->ui16NumberOfGattChar = lpstBTRLeGattService->ui16NumberOfGattChar;
+        strncpy(apstBTRCoreLeGattService->servicePath, lpstBTRLeGattService->servicePath, BT_MAX_STR_LEN - 1);
+        strncpy(apstBTRCoreLeGattService->serviceUuid, lpstBTRLeGattService->serviceUuid, BT_MAX_UUID_STR_LEN - 1);
+
+        stBTLeGattChar *apstBtLeGattChar = apstBTRCoreLeGattService->astBTRGattChar;
+        stBTRCoreLeGattChar *lpstBTRLeGattChar = lpstBTRLeGattService->astBTRGattChar;
+
+        for (unsigned short lui16charIndex = 0; lui16charIndex < lpstBTRLeGattService->ui16NumberOfGattChar; lui16charIndex++) {
+            apstBtLeGattChar->charFlags = lpstBTRLeGattChar->charFlags;
+            apstBtLeGattChar->ui16NumberOfGattDesc = lpstBTRLeGattChar->ui16NumberOfGattDesc;
+            strncpy(apstBtLeGattChar->charPath, lpstBTRLeGattChar->charPath, BT_MAX_STR_LEN - 1);
+            strncpy(apstBtLeGattChar->charUuid, lpstBTRLeGattChar->charUuid, BT_MAX_UUID_STR_LEN - 1);
+            strncpy(apstBtLeGattChar->value, lpstBTRLeGattChar->value, BT_MAX_GATT_OP_DATA_LEN - 1);
+
+            stBTLeGattDesc*      apstBtLeGattDesc = apstBtLeGattChar->atBTRGattDesc;
+            stBTRCoreLeGattDesc* lpstBTRLeGattDesc = lpstBTRLeGattChar->atBTRGattDesc;
+            for (unsigned short lui16descIndex = 0; lui16descIndex < lpstBTRLeGattChar->ui16NumberOfGattDesc; lui16descIndex++) {
+                apstBtLeGattDesc->descFlags = lpstBTRLeGattDesc->descFlags;
+                strncpy(apstBtLeGattDesc->descPath, lpstBTRLeGattDesc->descPath, BT_MAX_STR_LEN - 1);
+                strncpy(apstBtLeGattDesc->descUuid, lpstBTRLeGattDesc->descUuid, BT_MAX_UUID_STR_LEN - 1);
+                strncpy(apstBtLeGattDesc->propertyValue, lpstBTRLeGattDesc->propertyValue, BT_MAX_GATT_OP_DATA_LEN - 1);
+
+                apstBtLeGattDesc++;
+                lpstBTRLeGattDesc++;
+            }
+
+            apstBtLeGattChar++;
+            lpstBTRLeGattChar++;
+        }
+
+        apstBTRCoreLeGattService++;
+        lpstBTRLeGattService++;
+    }
+    lstBTRCoreLeGattInfo.nNumGattServices = lpstlhBTRCoreLe->ui16NumOfLocalGattServices;
+
     /* Invoke method calls for RegisterAdvertisement and RegisterApplication from here for now */
-    if (BtrCore_BTRegisterLeAdvertisement(apBtConn, apBtAdapter)) {
+    if (BtrCore_BTRegisterLeAdvertisement(apBtConn, apBtAdapter, &lstBTRCoreLeAdvInfo)) {
         BTRCORELOG_ERROR("Unable to register advertisement\n");
         lenBTRCoreRet = enBTRCoreFailure;
     }
 
-    if (BtrCore_BTRegisterLeGatt(apBtConn, apBtAdapter)) {
+    if (BtrCore_BTRegisterLeGatt(apBtConn, apBtAdapter, &lstBTRCoreLeGattInfo)) {
         BTRCORELOG_ERROR("Unable to register application (gatt service)\n");
         lenBTRCoreRet = enBTRCoreFailure;
     }
@@ -1002,14 +1075,18 @@ BTRCore_LE_StopAdvertisement (
                                     apBtAdapter)) {
         lenBTRCoreRet = enBTRCoreFailure;
     }
+    
+    // 'clean' gatt services
+    pstlhBTRCoreLe->stCustomAdv.numServiceUUID = 0;
 
     return lenBTRCoreRet;
 }
 
 enBTRCoreRet
-BTRCore_LE_SetAdvertisementType (
+BTRCore_LE_SetAdvertisementInfo (
     tBTRCoreLeHdl   hBTRCoreLe,
-    char*           aAdvtType
+    char*           aAdvtType,
+    char*           aAdvtBeaconName
 ) {
     stBTRCoreLeHdl*         lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
     enBTRCoreRet            lenBTRCoreRet = enBTRCoreFailure;
@@ -1025,6 +1102,14 @@ BTRCore_LE_SetAdvertisementType (
             lenBTRCoreRet = enBTRCoreSuccess;
         }
         else {
+            lenBTRCoreRet = enBTRCoreInvalidArg;
+        }
+
+        if(NULL != aAdvtBeaconName) {
+            strncpy(lpstBTRCoreLeCustAdv->BeaconName, aAdvtBeaconName, BTRCORE_MAX_STR_LEN);
+            BTRCORELOG_INFO("Adv Name : %s\n", lpstBTRCoreLeCustAdv->BeaconName);
+            lenBTRCoreRet = enBTRCoreSuccess;
+        }else {
             lenBTRCoreRet = enBTRCoreInvalidArg;
         }
     }
@@ -1162,6 +1247,43 @@ BTRCore_LE_AddGattServiceInfo (
     return (int*)lpstBTRGattService;
 }
 
+int*
+BTRCore_LE_RemoveGattServiceInfo (
+    tBTRCoreLeHdl   hBTRCoreLe,
+    const char*     apBtAdapter,
+    char*           aUUID,
+    int*            aNumGattServices
+) {
+    stBTRCoreLeHdl*         lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
+    stBTRCoreLeGattService* lpstBTRGattService = NULL;
+    int*                    pService = NULL;
+    int                     lSrvCnt = 0;
+
+    /* Check whether service uuid exists */
+    btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropService, (void*)&pService);
+
+    /* If service exists, remove it */
+    if (NULL != pService)
+    {
+        lSrvCnt = lpstlhBTRCoreLe->ui16NumOfLocalGattServices;
+        for (int lIndex = 0; lIndex < lSrvCnt; lIndex++)
+        {
+            lpstBTRGattService = &lpstlhBTRCoreLe->stBTRLeGattService[lIndex];
+            if (strncmp(lpstBTRGattService->serviceUuid, aUUID, strlen(aUUID)) == 0)
+            {
+                MEMSET_S(lpstBTRGattService, sizeof(stBTRCoreLeGattService), '\0', sizeof(stBTRCoreLeGattService));
+                MEMCPY_S(lpstBTRGattService, sizeof(stBTRCoreLeGattService), &lpstlhBTRCoreLe->stBTRLeGattService[lSrvCnt], sizeof(stBTRCoreLeGattService));
+                lpstlhBTRCoreLe->ui16NumOfLocalGattServices -= 1;
+                *aNumGattServices = lpstlhBTRCoreLe->ui16NumOfLocalGattServices;
+                break;
+            }
+        }
+    }
+
+    /* return service pointer */
+    return (int*)lpstBTRGattService;
+}
+
 
 int*
 BTRCore_LE_AddGattCharInfo (
@@ -1276,7 +1398,7 @@ BTRCore_LE_SetPropertyValue (
 ) {
     stBTRCoreLeHdl*         lpstlhBTRCoreLe = (stBTRCoreLeHdl*)hBTRCoreLe;
     stBTRCoreLeGattChar*    lpstBTRGattChar = NULL;
-    unBTOpIfceProp          lunBtOpAdapProp;
+    unBTOpIfceProp          lunBtOpGattCharProp;
     //BOOLEAN notifying = FALSE;
 
     if (!hBTRCoreLe) {
@@ -1288,13 +1410,13 @@ BTRCore_LE_SetPropertyValue (
         return enBTRCoreInvalidArg;
     }
 
-    lunBtOpAdapProp.enBtGattCharProp = enBTGattCPropValue;
+    lunBtOpGattCharProp.enBtGattCharProp = enBTGattCPropValue;
     //lunBtOpAdapProp.enBtGattCharProp = enBTGattCPropNotifying;
     /* Check whether service uuid exists */
     btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, aGattProp, (void*)&lpstBTRGattChar);
     BTRCORELOG_INFO("Value is %s - \n", aValue);
     if (NULL != lpstBTRGattChar) {
-        if (BtrCore_BTSetProp(lpstlhBTRCoreLe->btIfceHdl, lpstBTRGattChar->charPath, enBTGattCharacteristic, lunBtOpAdapProp, (void*)aValue)) {
+        if (BtrCore_BTSetProp(lpstlhBTRCoreLe->btIfceHdl, lpstBTRGattChar->charPath, enBTGattCharacteristic, lunBtOpGattCharProp, (void*)aValue)) {
             BTRCORELOG_ERROR("Set Char Property Value - FAILED\n");
             return enBTRCoreFailure;
         }
@@ -1632,7 +1754,7 @@ btrCore_LE_GattInfoCb (
         }
     }
     else if (aenBTDeviceState == enBTDevStFound) {
-        char lBtUuid[BT_MAX_STR_LEN] = "\0";
+        char lBtUuid[BT_MAX_UUID_STR_LEN] = "\0";
         unBTOpIfceProp aunBTOpIfceProp;
 
         if (aenBtOpIfceType == enBTGattService) {
@@ -1719,9 +1841,19 @@ btrCore_LE_GattInfoCb (
                                 aunBTOpIfceProp.enBtGattCharProp = enBTGattCPropFlags;
                                 if (!BtrCore_BTGetProp(lpstlhBTRCoreLe->btIfceHdl, apBtGattPath, aenBtOpIfceType, aunBTOpIfceProp, (void*)&cFlags)) {
                                     pChar->charFlags = btrCore_LE_GetAllowedGattFlagValues(cFlags, enBTGattCharacteristic);
+                                    if (pChar->charFlags & BTR_GATT_CHAR_FLAG_NOTIFY) {
+                                        stBTRCoreLeGattInfo lstBtrLeInfo;
+                                        /*TODO : When smartphone act as a GATT server and if the notification is turned off(notify flag is disabled),
+                                         * we should be handling the scenario gracefully.
+                                         */
+                                        BTRCORELOG_INFO(" Notify characteristics added UUID - %s aBtdevAddr %s \n",pChar->charUuid,aBtdevAddr);
+                                        lstBtrLeInfo.enLeOper = enBTRCoreLEGOpStartNotify;
+                                        lstBtrLeInfo.pui8Uuid = pChar->charUuid;
+                                        lpstlhBTRCoreLe->fpcBTRCoreLeStatusUpdate(&lstBtrLeInfo, aBtdevAddr, lpstlhBTRCoreLe->pvBtLeStatusUserData);
+                                    }
                                 }
                                 pService->ui16NumberOfGattChar++;
-                                BTRCORELOG_DEBUG ("Added Characteristic %s Successfully.\n", lBtUuid);
+                                BTRCORELOG_INFO ("Added Characteristic %s Successfully.\n", lBtUuid);
                             }
                             else {
                                 BTRCORELOG_WARN ("Gatt Characteristic %s already exists.\n", apBtGattPath);
@@ -1834,6 +1966,19 @@ btrCore_LE_GattInfoCb (
                     BTRCORELOG_TRACE("Inovking btrCore_LE_UpdateLocalGattInfoCb\n");
                     btrCore_LE_UpdateLocalGattInfoCb(aenBtOpIfceType, aenGattOp, aBtdevAddr, apBtGattPath, (char*)apLeCbData, apUserData);
                 }
+            }else if (enBTLeGattOpStartNotify == aenGattOp) {
+                /* -------------Callback to Higher Layers-------------- */
+                stBTRCoreLeGattInfo lstBtrLeInfo;
+                lstBtrLeInfo.enLeOper = enBTRCoreLEGOpStartNotify;
+                lstBtrLeInfo.pui8Uuid = (char*)apLeCbData;
+                lpstlhBTRCoreLe->fpcBTRCoreLeStatusUpdate(&lstBtrLeInfo, aBtdevAddr, lpstlhBTRCoreLe->pvBtLeStatusUserData);
+            }
+            else if (enBTLeGattOpStopNotify == aenGattOp) {
+                /* -------------Callback to Higher Layers-------------- */
+                stBTRCoreLeGattInfo lstBtrLeInfo;
+                lstBtrLeInfo.enLeOper = enBTRCoreLEGOpStopNotify;
+                lstBtrLeInfo.pui8Uuid = (char*)apLeCbData;
+                lpstlhBTRCoreLe->fpcBTRCoreLeStatusUpdate(&lstBtrLeInfo, aBtdevAddr, lpstlhBTRCoreLe->pvBtLeStatusUserData);
             }
             else if (enBTLeGattOpUnknown == aenGattOp) {
                 char lBtSerivcePath[BT_MAX_STR_LEN] = "\0";
