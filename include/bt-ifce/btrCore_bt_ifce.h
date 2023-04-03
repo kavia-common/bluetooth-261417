@@ -717,6 +717,7 @@ typedef struct _stBTMediaStatusUpdate {
     union {
       enBTMediaTransportState   m_mediaTransportState;
       unsigned char             m_mediaTransportVolume;
+      unsigned short            m_mediaTransportDelay;
       enBTMediaPlayerType       enMediaPlayerType;
       enBTMediaPlayerSubtype    enMediaPlayerSubtype;
       enBTMediaPlayerEqualizer  enMediaPlayerEqualizer;

@@ -106,6 +106,7 @@ typedef enum _eBTRCoreAVMediaStatusUpdate {
     eBTRCoreAVMediaPlyrScanStAllTracks,
     eBTRCoreAVMediaPlyrScanStGroup,
     eBTRCoreAVMediaPlyrVolume,
+    eBTRCoreAVMediaPlyrDelay,
     eBTRCoreAVMediaElementAdded,
     eBTRCoreAVMediaElementRemoved,
     eBTRCoreAVMediaStUnknown
@@ -208,6 +209,7 @@ typedef struct _stBTRCoreAVMediaStatusUpdate {
         stBTRCoreAVMediaElementInfo     m_mediaElementInfo;
         char                            m_mediaPlayerName[BTRCORE_MAX_STR_LEN];
         unsigned char                   m_mediaPlayerTransportVolume;
+        unsigned short                  m_mediaPlayerTransportDelay;
     };
 } stBTRCoreAVMediaStatusUpdate;
 

@@ -189,6 +189,7 @@ typedef enum _eBTRCoreMediaStatusUpdate {
     eBTRCoreMediaPlaybackEnded,
     eBTRCoreMediaPlyrName,
     eBTRCoreMediaPlyrVolume,
+    eBTRCoreMediaPlyrDelay,
     eBTRCoreMediaPlyrEqlzrStOff,
     eBTRCoreMediaPlyrEqlzrStOn,
     eBTRCoreMediaPlyrShflStOff,
@@ -424,6 +425,7 @@ typedef struct _stBTRCoreMediaStatusUpdate {
       stBTRCoreMediaElementInfo       m_mediaElementInfo;
       char                            m_mediaPlayerName[BTRCORE_MAX_STR_LEN];
       unsigned char                   m_mediaPlayerVolume;
+      unsigned short                  m_mediaPlayerDelay;
     };
 } stBTRCoreMediaStatusUpdate;
 

@@ -6037,6 +6037,11 @@ BtrCore_BTSetDevDataAckTimeout (
         return -1;
 
     (void)pstlhBtIfce;
+    if (pstlhBtIfce->pcDevTransportPath == NULL)
+    {
+        BTRCORELOG_ERROR("pcDevTransportPath is currently NULL so could not get mac address\n");
+        return -1; 
+    }
     btrCore_BTGetDevAddressFromDevPath(pstlhBtIfce->pcDevTransportPath, connectedMac);
     // get connection handle for current device
     lHciConList = popen("hcitool con", "r");
@@ -6064,14 +6069,21 @@ BtrCore_BTSetDevDataAckTimeout (
             }
         }
     }
+    else 
+    {
+        BTRCORELOG_ERROR("Could not run hcitool con\n");
+        return -1;
+    }
 
     if (deviceHandle == 0xFFFFu)
     {
         BTRCORELOG_ERROR("Could not find device in hcitool con");
         return -1;
     }
+    pclose(lHciConList);
+    lHciConList = NULL;
 
-    snprintf(lcpHciDataWriteAckTOutIp, BT_MAX_STR_LEN/2, "hcitool -i hci0 cmd 0x03 0x0028 0x%02x 0x%02x 0x%02x 0x00", deviceHandle & 0x00FF, deviceHandle >> 4, aui32AckTOutms);
+    snprintf(lcpHciDataWriteAckTOutIp, BT_MAX_STR_LEN/2, "hcitool -i hci0 cmd 0x03 0x0028 0x%02x 0x%02x 0x%02x 0x00", deviceHandle & 0x00FF, deviceHandle >> 8, aui32AckTOutms);
     BTRCORELOG_INFO ("lcpHciDataWriteAckTOutIp: %s\n", lcpHciDataWriteAckTOutIp);
 
     lHciDataAck = popen(lcpHciDataWriteAckTOutIp, "r");
@@ -8124,8 +8136,19 @@ btrCore_BTDBusConnectionFilterCb (
                         }
                         break;
                     case enBTMedTPropDelay:
-                        BTRCORELOG_DEBUG ("MediaTransport Property - Delay\n");
-                        break;
+                        {
+                            stBTMediaStatusUpdate mediaStatusUpdate;
+                            BTRCORELOG_INFO ("MediaTransport Property - Delay: %u\n", lDelay);
+                            mediaStatusUpdate.aenBtOpIfceType                        = enBTMediaTransport;
+                            mediaStatusUpdate.aunBtOpIfceProp.enBtMediaTransportProp = lenBTMedTransProp;
+                            mediaStatusUpdate.m_mediaTransportDelay                  = lDelay;
+                            
+                            if (pstlhBtIfce->fpcBMediaStatusUpdate) {
+                                    if(pstlhBtIfce->fpcBMediaStatusUpdate(lenBTDevType, &mediaStatusUpdate, apcDevAddr, pstlhBtIfce->pcBMediaStatusUserData)) {
+                                    }
+                                }
+                            break;
+                        }
                     case enBTMedTPropVol:
                         {
                             stBTMediaStatusUpdate  mediaStatusUpdate;

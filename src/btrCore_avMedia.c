@@ -287,8 +287,10 @@ typedef struct _stBTRCoreAVMediaHdl {
     char*                               pcAVMediaTransportPathOut;
     char*                               pcAVMediaTransportPathIn;
 
+    unsigned short                      ui16AVMediaTransportDelay;
     unsigned char                       ui8AVMediaTransportVolume;
     BOOLEAN                             bAVMediaTrVolAvrcp; 
+    BOOLEAN                             bAVMediaTrDelayAvrcp;
     enBTRCoreAVMTransportPathState      eAVMTState;
 
     char*                               pcAVMediaPlayerPath;
@@ -3162,6 +3164,15 @@ btrCore_AVMedia_MediaStatusUpdateCb (
             pstlhBTRCoreAVM->ui8AVMediaTransportVolume  = apstBtMediaStUpdate->m_mediaTransportVolume;
             pstlhBTRCoreAVM->bAVMediaTrVolAvrcp         = TRUE;
             BTRCORELOG_DEBUG ("AV Media Transport Volume : %d%%\n", pstlhBTRCoreAVM->ui8AVMediaTransportVolume);
+            postEvent = TRUE;
+            break;
+        case enBTMedTPropDelay:
+            mediaStatus.eAVMediaState                   = eBTRCoreAVMediaPlyrDelay;
+            mediaStatus.bIsAVMediaCtrlAvail             = pstlhBTRCoreAVM->bAVMediaPlayerConnected;
+            mediaStatus.m_mediaPlayerTransportDelay     = apstBtMediaStUpdate->m_mediaTransportDelay;
+            pstlhBTRCoreAVM->ui16AVMediaTransportDelay  = apstBtMediaStUpdate->m_mediaTransportDelay;
+            pstlhBTRCoreAVM->bAVMediaTrDelayAvrcp       = TRUE;
+            BTRCORELOG_INFO("AV Media Transport Delay : %d\n", pstlhBTRCoreAVM->ui16AVMediaTransportDelay);
             postEvent = TRUE;
             break;
         default:

@@ -6565,6 +6565,12 @@ btrCore_BTMediaStatusUpdateCb (
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPlayerVolume = apMediaStreamStatus->m_mediaPlayerTransportVolume;
         lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.bIsMediaCtrlAvailable = (apMediaStreamStatus->bIsAVMediaCtrlAvail == 1) ? TRUE : FALSE;
         break;
+    case eBTRCoreAVMediaPlyrDelay:
+        BTRCORELOG_INFO("Received eBTRCoreAVMediaPlyrDelay event\n");
+        lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.eBTMediaStUpdate = eBTRCoreMediaPlyrDelay;
+        lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaPlayerDelay = apMediaStreamStatus->m_mediaPlayerTransportDelay;
+        lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.bIsMediaCtrlAvailable = (apMediaStreamStatus->bIsAVMediaCtrlAvail == 1) ? TRUE : FALSE;
+        break;
     case eBTRCoreAVMediaElementAdded:
         {
             stBTRCoreMediaElementInfo* mediaElement = &lstMediaStatusUpdateCbInfo.m_mediaStatusUpdate.m_mediaElementInfo;
