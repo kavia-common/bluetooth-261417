@@ -145,6 +145,7 @@ typedef struct _stBTRCoreHdl {
     GThread*                        pThreadOutTask;
     GAsyncQueue*                    pGAQueueOutTask;
     enBTRCoreDeviceType             aenDeviceDiscoveryType;
+    unsigned long long int          skipDeviceDiscUpdate;
 
 } stBTRCoreHdl;
 
@@ -726,6 +727,7 @@ btrCore_ClearScannedDevicesList (
         apsthBTRCore->stScannedDevStInfoArr[i].eDeviceCurrState = enBTRCoreDevStInitialized;
     }
 
+    apsthBTRCore->skipDeviceDiscUpdate = 0;
     apsthBTRCore->numOfScannedDevices = 0;
 }
 
@@ -2772,6 +2774,9 @@ BTRCore_Init (
     
     /* Discovery Type */
     pstlhBTRCore->aenDeviceDiscoveryType = enBTRCoreUnknown;
+
+    /* Initialize the skip update count to 0 */
+    pstlhBTRCore->skipDeviceDiscUpdate = 0;
 
     return enBTRCoreSuccess;
 }
@@ -6057,14 +6062,39 @@ btrCore_BTDeviceStatusUpdateCb (
                 BTRCORELOG_INFO ("Already we have a entry in the list; Skip Parsing now \n");
             }
             else {
-                stBTRCoreOTskInData lstOTskInData; 
-                
+                stBTRCoreOTskInData lstOTskInData;
+
                 lstOTskInData.bTRCoreDevId      = lBTRCoreDevId;
                 lstOTskInData.enBTRCoreDevType  = lenBTRCoreDevType;
                 lstOTskInData.pstBTDevInfo      = apstBTDeviceInfo;
 
-                if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpProcess, enBTRCoreTaskPTcBDeviceDisc,  &lstOTskInData)) != enBTRCoreSuccess) {
-                    BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBDeviceDisc %d\n", lenBTRCoreRet);
+                stBTRCoreBTDevice   FoundDevice;
+
+                MEMSET_S(&FoundDevice, sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
+                strncpy(FoundDevice.pcDeviceName,    apstBTDeviceInfo->pcName,       BD_NAME_LEN);
+                strncpy(FoundDevice.pcDeviceAddress, apstBTDeviceInfo->pcAddress,    BD_NAME_LEN);
+
+                if (((lenBTRCoreDevType == enBTRCoreSpeakers) || (lenBTRCoreDevType == enBTRCoreHeadSet)) &&
+                        btrCore_IsDevNameSameAsAddress(&FoundDevice)) {
+                    BTRCORELOG_INFO("pcName - %s pcAddress - %s DeviceType - %d skipCount - %lld\n",apstBTDeviceInfo->pcName,apstBTDeviceInfo->pcAddress,lenBTRCoreDevType,lpstlhBTRCore->skipDeviceDiscUpdate);
+
+                    // NOTE: This increments across devices (not on a per device basis), if we have 5 devices which broadcast name as MAC address 
+                    // then the 5th RSSI update across devices only will be processed 
+                    lpstlhBTRCore->skipDeviceDiscUpdate++;
+                    if (lpstlhBTRCore->skipDeviceDiscUpdate % 5 == 0) {
+
+                        if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpProcess, enBTRCoreTaskPTcBDeviceDisc,  &lstOTskInData)) != enBTRCoreSuccess) {
+                            BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBDeviceDisc %d\n", lenBTRCoreRet);
+                        }
+                    }
+                    else {
+                        BTRCORELOG_INFO("Skipping the update ...\n");
+                    }
+                }
+                else {
+                    if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpProcess, enBTRCoreTaskPTcBDeviceDisc,  &lstOTskInData)) != enBTRCoreSuccess) {
+                        BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBDeviceDisc %d\n", lenBTRCoreRet);
+                    }
                 }
             }
         }
