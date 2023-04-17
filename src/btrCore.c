@@ -2245,7 +2245,8 @@ btrCore_OutTask (
                             stBTRCoreDevStateInfo*  lpstBTRCoreDevStateInfo     = NULL;
 
                             if ((i32KnownDevIdx != -1) && (leBTDevState != enBTRCoreDevStPaired)) {
-
+                                enBTRCoreDeviceType  lenBTRCoreMapDevType = btrCore_MapDevClassToDevType(pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType);
+                                BTRCORELOG_TRACE ("DevType: %d\n",lenBTRCoreMapDevType);
                                 BTRCORELOG_TRACE ("i32KnownDevIdx = %d\n", i32KnownDevIdx);
                                 BTRCORELOG_TRACE ("leBTDevState = %d\n", leBTDevState);
                                 BTRCORELOG_TRACE ("lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = %d\n", pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState);
@@ -2307,6 +2308,12 @@ btrCore_OutTask (
                                             pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected = FALSE;
                                         }
 
+                                        if((enBTRCoreHID == lenBTRCoreMapDevType) &&
+                                            (leBTDevState == enBTRCoreDevStDisconnected) &&
+                                            (enBTRCoreDevStConnected == pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState)) {
+                                                leBTDevState = enBTRCoreDevStLost;
+                                                pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected = FALSE;
+                                        }
 
                                         if ( !((leBTDevState == enBTRCoreDevStDisconnected) &&
                                                (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStLost) &&
