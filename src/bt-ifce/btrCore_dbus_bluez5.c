@@ -8054,6 +8054,7 @@ btrCore_BTDBusConnectionFilterCb (
 
                     switch (lenBTMedTransProp) {
                     case enBTMedTPropState:
+		        BTRCORELOG_INFO  ("Current streaming states: pcState:%s  pcMediaCurrState:%s\n",pcState, pstlhBtIfce->pcMediaCurrState );
                         if ((!strcmp(pstlhBtIfce->pcMediaCurrState, "none")) && (!strcmp(pcState, "pending"))) {
                             STRCPY_S(pstlhBtIfce->pcMediaCurrState,sizeof(pstlhBtIfce->pcMediaCurrState), pcState);
 
@@ -8120,6 +8121,21 @@ btrCore_BTDBusConnectionFilterCb (
                                     const char* value = "connected";
                                     enBTDeviceState lenBtDevState = enBTDevStPropChanged;
 
+                                    strncpy(pstBTDeviceInfo->pcDevicePrevState, pstlhBtIfce->pcDeviceCurrState, BT_MAX_STR_LEN - 1);
+                                    strncpy(pstBTDeviceInfo->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);
+                                    strncpy(pstlhBtIfce->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);
+
+                                    if (pstlhBtIfce->fpcBDevStatusUpdate) {
+                                        if (pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
+                                        }
+                                    }
+                                }
+                                else if ((!strcmp(pstlhBtIfce->pcMediaCurrState, "pending") || !strcmp(pstlhBtIfce->pcMediaCurrState, "active")) && (!strcmp(pcState, "idle"))) {
+                                    
+                                    const char* value = "suspended";
+                                    enBTDeviceState lenBtDevState = enBTDevStPropChanged;
+
+                                    BTRCORELOG_ERROR("External device has suspended AVDTP stream\n");
                                     strncpy(pstBTDeviceInfo->pcDevicePrevState, pstlhBtIfce->pcDeviceCurrState, BT_MAX_STR_LEN - 1);
                                     strncpy(pstBTDeviceInfo->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);
                                     strncpy(pstlhBtIfce->pcDeviceCurrState, value, BT_MAX_STR_LEN - 1);

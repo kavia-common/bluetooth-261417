@@ -131,6 +131,7 @@ typedef enum _enBTRCoreDeviceState {
     enBTRCoreDevStLost,
     enBTRCoreDevStOpReady,
     enBTRCoreDevStOpInfo,
+    enBTRCoreDevStSuspended,
     enBTRCoreDevStUnknown
 } enBTRCoreDeviceState;
 

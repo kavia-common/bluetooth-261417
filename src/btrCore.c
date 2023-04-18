@@ -1615,6 +1615,9 @@ btrCore_BTParseDeviceState (
         else if (!strcasecmp("playing", pcStateValue)) {
             rc = enBTRCoreDevStPlaying;
         }
+	else if (!strcasecmp("suspended", pcStateValue)) {
+            rc = enBTRCoreDevStSuspended;
+        }
     }
 
     return rc;
