@@ -6023,16 +6023,55 @@ BtrCore_BTSetDevDataAckTimeout (
 ) {
     stBtIfceHdl*    pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
     FILE*           lHciDataAck = NULL;
+    FILE*           lHciConList = NULL;
     int             i32OpRet    = -1;
     char            lcpHciDataWriteAckTOutIp[BT_MAX_STR_LEN/2] = {'\0'};
     char            lcpHciDataWriteAckTOutOp[BT_MAX_STR_LEN] = {'\0'};
+    char            lcpHciConLine[BT_MAX_STR_LEN/2] = {'\0'};
+    char *          lcpHciConLineTarget = NULL;
+    char            mac[18];
+    char            connectedMac[18];
+    uint16_t        handle, deviceHandle = 0xFFFFu;
 
     if (!apstBtIfceHdl)
         return -1;
 
     (void)pstlhBtIfce;
+    btrCore_BTGetDevAddressFromDevPath(pstlhBtIfce->pcDevTransportPath, connectedMac);
+    // get connection handle for current device
+    lHciConList = popen("hcitool con", "r");
+    if (lHciConList != NULL)
+    {
+        //get "Connected:" line
+        fgets(lcpHciConLine, BT_MAX_STR_LEN/2, lHciConList);
+        //        < ACL 00:1B:66:A6:71:B8 handle 11 state 1 lm SLAVE AUTH ENCRYPT
+        while(fgets(lcpHciConLine, BT_MAX_STR_LEN/2, lHciConList) != NULL)
+        {
+            lcpHciConLineTarget = strstr(lcpHciConLine, " ACL");
+            if (lcpHciConLineTarget) {
+                if (sscanf(lcpHciConLineTarget, " ACL %17s handle %hd", mac, &handle) != 2)
+                {
+                    BTRCORELOG_ERROR("Failed to read one or more parameters from hcitool con\n");
+                    return -1;
+                }
+                BTRCORELOG_DEBUG("MAC address: %s, handle: %d\n", mac, handle);
+                if (strncmp(mac, connectedMac, 18)==0)
+                {
+                    BTRCORELOG_INFO("Device handle found: %d\n", handle);
+                    deviceHandle = handle;
+                    break;
+                }
+            }
+        }
+    }
 
-    snprintf(lcpHciDataWriteAckTOutIp, BT_MAX_STR_LEN/2, "hcitool -i hci0 cmd 0x03 0x0028 0x0C 0x00 0x%02x 0x00", aui32AckTOutms);
+    if (deviceHandle == 0xFFFFu)
+    {
+        BTRCORELOG_ERROR("Could not find device in hcitool con");
+        return -1;
+    }
+
+    snprintf(lcpHciDataWriteAckTOutIp, BT_MAX_STR_LEN/2, "hcitool -i hci0 cmd 0x03 0x0028 0x%02x 0x%02x 0x%02x 0x00", deviceHandle & 0x00FF, deviceHandle >> 4, aui32AckTOutms);
     BTRCORELOG_INFO ("lcpHciDataWriteAckTOutIp: %s\n", lcpHciDataWriteAckTOutIp);
 
     lHciDataAck = popen(lcpHciDataWriteAckTOutIp, "r");
