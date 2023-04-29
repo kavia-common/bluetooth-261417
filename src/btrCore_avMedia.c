@@ -193,11 +193,13 @@
 
 #endif
 
-#define BTR_SBC_HIGH_BITRATE_BITPOOL	    51
+#define BTR_SBC_HIGH_BITRATE_BITPOOL_48000  51
+#define BTR_SBC_HIGH_BITRATE_BITPOOL_44100  53
 #define BTR_SBC_MED_BITRATE_BITPOOL			33
 #define BTR_SBC_LOW_BITRATE_BITPOOL			19
 
-#define BTR_SBC_DEFAULT_BITRATE_BITPOOL		BTR_SBC_HIGH_BITRATE_BITPOOL
+#define BTR_SBC_DEFAULT_BITRATE_BITPOOL     BTR_SBC_HIGH_BITRATE_BITPOOL_48000
+#define BTR_SBC_DEFAULT_BITRATE_BITPOOL_441 BTR_SBC_HIGH_BITRATE_BITPOOL_44100
 
 #define BTR_MEDIA_INVALID_ID                0xFFFFFFFFFFFFFFFF
 #define BTR_MEDIA_PLAYLIST_ID               0x8000000000000000
@@ -404,7 +406,7 @@ btrCore_AVMedia_GetA2DPDefaultBitpool (
 
         case BTR_SBC_CHANNEL_MODE_STEREO:
         case BTR_SBC_CHANNEL_MODE_JOINT_STEREO:
-            return BTR_SBC_DEFAULT_BITRATE_BITPOOL;
+            return BTR_SBC_DEFAULT_BITRATE_BITPOOL_441;
 
         default:
             BTRCORELOG_ERROR ("Invalid A2DP channels mode %u\n", au8AudioChannelsMode);
@@ -976,6 +978,8 @@ BTRCore_AVMedia_Init (
 
 
     a2dp_sbc_t lstBtA2dpSbcCaps;
+    memset(&lstBtA2dpSbcCaps, 0, sizeof(a2dp_sbc_t));
+
     lstBtA2dpSbcCaps.channel_mode       = BTR_SBC_CHANNEL_MODE_MONO | BTR_SBC_CHANNEL_MODE_DUAL_CHANNEL |
                                           BTR_SBC_CHANNEL_MODE_STEREO | BTR_SBC_CHANNEL_MODE_JOINT_STEREO;
 #if 0
@@ -2967,6 +2971,8 @@ btrCore_AVMedia_TransportPathCb (
     }
     else {
         a2dp_sbc_t lstBtA2dpSbcCaps;
+        memset(&lstBtA2dpSbcCaps, 0, sizeof(a2dp_sbc_t));
+
         lstBtA2dpSbcCaps.channel_mode       = BTR_SBC_CHANNEL_MODE_MONO | BTR_SBC_CHANNEL_MODE_DUAL_CHANNEL |
                                               BTR_SBC_CHANNEL_MODE_STEREO | BTR_SBC_CHANNEL_MODE_JOINT_STEREO;
         lstBtA2dpSbcCaps.frequency          = BTR_SBC_SAMPLING_FREQ_16000 | BTR_SBC_SAMPLING_FREQ_32000 |
