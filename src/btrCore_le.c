@@ -1233,7 +1233,9 @@ BTRCore_LE_AddGattServiceInfo (
     int*                    pService = NULL;
 
     /* Check whether service uuid exists */
-    btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropService, (void*)&pService);
+    if(enBTRCoreSuccess == btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropService, (void*)&pService)) {
+       return (int*)pService;
+    }
     /* If service does not exist */
     if (NULL == pService) {
         if (BTR_MAX_GATT_SERVICE > lpstlhBTRCoreLe->ui16NumOfLocalGattServices) {
@@ -1329,7 +1331,9 @@ BTRCore_LE_AddGattCharInfo (
     int* pParent = NULL;
 
     /* Check whether the char uuid exists */
-    btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropChar, (void*)&pChar);
+    if(enBTRCoreSuccess == btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropChar, (void*)&pChar)) {
+       return (int*)pChar;
+    }
     if (NULL == pChar) {
         /* Check whether parent service uuid exists */
         btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aParentUUID, enBTRCoreLEGPropService, (void*)&pParent);
@@ -1381,7 +1385,9 @@ BTRCore_LE_AddGattDescInfo (
     int *pParent = NULL;
 
     /* Check whether the char uuid exists */
-    btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropDesc, (void*)&pDesc);
+    if(enBTRCoreSuccess == btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aUUID, enBTRCoreLEGPropDesc, (void*)&pDesc)) {
+       return (int*)pDesc;
+    }
     if (NULL == pDesc) {
         /* Check whether parent service uuid exists */
         btrCore_LE_GetGattInfo(lpstlhBTRCoreLe, aParentUUID, enBTRCoreLEGPropChar, (void*)&pParent);
