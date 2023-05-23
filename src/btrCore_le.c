@@ -1402,7 +1402,8 @@ BTRCore_LE_AddGattDescInfo (
                 /* Set desc parent char */
                 lpstBTRGattDesc->parentChar = pParent;
                 /* Set desc path */
-                int ret = snprintf(lpstBTRGattDesc->descPath, BT_MAX_STR_LEN - 1, "%s/%s%03d", lpstBTRGattChar->charPath, "desc", lIndex);
+                strncpy(lpstBTRGattDesc->descPath, lpstBTRGattChar->charPath, sizeof(lpstBTRGattDesc->descPath)-1);
+                int ret = snprintf((lpstBTRGattDesc->descPath + strlen(lpstBTRGattChar->charPath)), BT_MAX_STR_LEN - strlen(lpstBTRGattChar->charPath), "/%s%03d", "desc", lIndex);
                 if (ret > (BT_MAX_STR_LEN - 1)) {
                     BTRCORELOG_INFO("lpstBTRGattDesc->descPath truncated\n");
                 }
