@@ -567,7 +567,7 @@ btrCore_LE_GetAllowedGattFlagValues (
         maxFlags = BTR_MAX_GATT_DESC_FLAGS;
     }
 
-    for (u8idx = 0; u8idx < maxFlags && flags[u8idx]; u8idx++) {
+    for (u8idx = 0; u8idx < maxFlags && (flags[u8idx][0] != '\0'); u8idx++) {
         if (!strcmp("read", flags[u8idx])) {
             flagBits |= BTR_GATT_CHAR_FLAG_READ;
         }
@@ -1134,7 +1134,7 @@ BTRCore_LE_SetAdvertisementInfo (
         }
 
         if(NULL != aAdvtBeaconName) {
-            strncpy(lpstBTRCoreLeCustAdv->BeaconName, aAdvtBeaconName, BTRCORE_MAX_STR_LEN);
+            strncpy(lpstBTRCoreLeCustAdv->BeaconName, aAdvtBeaconName, BTRCORE_MAX_STR_LEN - 1);
             BTRCORELOG_INFO("Adv Name : %s\n", lpstBTRCoreLeCustAdv->BeaconName);
             lenBTRCoreRet = enBTRCoreSuccess;
         }
@@ -1156,7 +1156,7 @@ BTRCore_LE_SetServiceUUIDs (
         lpstBTRCoreLeCustAdv = &lpstlhBTRCoreLe->stCustomAdv;
 
         if (BTR_MAX_GATT_SERVICE > lpstBTRCoreLeCustAdv->numServiceUUID) {
-            strncpy(lpstBTRCoreLeCustAdv->ServiceUUID[lpstBTRCoreLeCustAdv->numServiceUUID], aUUID, BTRCORE_MAX_STR_LEN);
+            strncpy(lpstBTRCoreLeCustAdv->ServiceUUID[lpstBTRCoreLeCustAdv->numServiceUUID], aUUID, BTRCORE_MAX_STR_LEN - 1);
             BTRCORELOG_INFO("Service UUID : %s\n", lpstBTRCoreLeCustAdv->ServiceUUID[lpstBTRCoreLeCustAdv->numServiceUUID]);
             lpstBTRCoreLeCustAdv->numServiceUUID += 1;
             lenBTRCoreRet = enBTRCoreSuccess;
@@ -1244,7 +1244,7 @@ BTRCore_LE_AddGattServiceInfo (
             char lpBtLeGattSrvEpPath[BT_MAX_DEV_PATH_LEN] = "\0";
             char lCurAdapterAddress[BT_MAX_DEV_PATH_LEN] = "\0";
 
-            strncpy(lCurAdapterAddress, aBtrDevAddr, strlen(aBtrDevAddr));
+            strncpy(lCurAdapterAddress, aBtrDevAddr, BT_MAX_DEV_PATH_LEN - 1);
 
             char *current_pos = strchr(lCurAdapterAddress, ':');
             while (current_pos){
@@ -1253,12 +1253,12 @@ BTRCore_LE_AddGattServiceInfo (
             }
 
             MEMSET_S(lpBtLeGattSrvEpPath, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
-            strncpy(lpBtLeGattSrvEpPath, apBtAdapter, strlen(apBtAdapter));
+            strncpy(lpBtLeGattSrvEpPath, apBtAdapter, BT_MAX_DEV_PATH_LEN - 1);
             strncat(lpBtLeGattSrvEpPath, "/dev_", (sizeof(lpBtLeGattSrvEpPath) - strlen(lpBtLeGattSrvEpPath) -1));
             strncat(lpBtLeGattSrvEpPath, lCurAdapterAddress, strlen(lCurAdapterAddress));
 
             /* Set gatt service UUID */
-            strncpy(lpstBTRGattService->serviceUuid, aUUID, sizeof(lpstBTRGattService->serviceUuid));
+            strncpy(lpstBTRGattService->serviceUuid, aUUID, BT_MAX_UUID_STR_LEN -1);
             /* Set primary/secondary gatt service */
             lpstBTRGattService->serviceType = aServiceType;
             /* Set service path */
@@ -1345,7 +1345,7 @@ BTRCore_LE_AddGattCharInfo (
                 lpstBTRCoreLeGattChar = &lpstBTRGattService->astBTRGattChar[lIndex];
 
                 /* Set gatt char UUID */
-                strncpy(lpstBTRCoreLeGattChar->charUuid, aUUID, sizeof(lpstBTRCoreLeGattChar->charUuid));
+                strncpy(lpstBTRCoreLeGattChar->charUuid, aUUID, BT_MAX_UUID_STR_LEN - 1);
                 /* Set parent service */
                 lpstBTRCoreLeGattChar->parentService = pParent;
                 /* Set char path */
@@ -1357,7 +1357,7 @@ BTRCore_LE_AddGattCharInfo (
                 lpstBTRCoreLeGattChar->charFlags = aCharFlags;
                 /* Set the value of the characteristic after checking it is a characteristic to be read */
                 if ((NULL != aValue) && (BTR_GATT_CHAR_FLAG_READ == (BTR_GATT_CHAR_FLAG_READ & aCharFlags))) {
-                    strncpy(lpstBTRCoreLeGattChar->value, aValue, sizeof(lpstBTRCoreLeGattChar->value));
+                    strncpy(lpstBTRCoreLeGattChar->value, aValue, BT_MAX_GATT_OP_DATA_LEN - 1);
                 }
 
                 lpstBTRGattService->ui16NumberOfGattChar += 1;
@@ -1398,7 +1398,7 @@ BTRCore_LE_AddGattDescInfo (
                 lpstBTRGattDesc = &lpstBTRGattChar->atBTRGattDesc[lIndex];
 
                 /* Set desc UUID */
-                strncpy(lpstBTRGattDesc->descUuid, aUUID, sizeof(lpstBTRGattDesc->descUuid));
+                strncpy(lpstBTRGattDesc->descUuid, aUUID, BT_MAX_UUID_STR_LEN - 1);
                 /* Set desc parent char */
                 lpstBTRGattDesc->parentChar = pParent;
                 /* Set desc path */
@@ -1411,7 +1411,7 @@ BTRCore_LE_AddGattDescInfo (
                 lpstBTRGattDesc->descFlags = aDescFlags;
                 /* Set value of desc if it can be read */
                 if ((NULL != aValue) && (BTR_GATT_CHAR_FLAG_READ == (BTR_GATT_CHAR_FLAG_READ & aDescFlags))) {
-                    strncpy(lpstBTRGattDesc->propertyValue, aValue, sizeof(lpstBTRGattDesc->propertyValue));
+                    strncpy(lpstBTRGattDesc->propertyValue, aValue, BT_MAX_GATT_OP_DATA_LEN - 1);
                 }
 
                 lpstBTRGattChar->ui16NumberOfGattDesc += 1;

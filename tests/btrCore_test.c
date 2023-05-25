@@ -68,13 +68,20 @@ DoSBCwrite (
 ) {
     char *message = "SBC Write Thread Started";
     char * myfifo = "/tmp/myfifo";
-    int fd;
+    int fd = -1;
     appDataStruct* pstAppData = (appDataStruct*)ptr;
 
     /* create the FIFO (named pipe) */
-    mkfifo(myfifo, 0666);
+    if (mkfifo(myfifo, 0666) != 0) {
+        fprintf(stderr, "%d\t: %s - FIFO creation failed ..\n",  __LINE__, __FUNCTION__);
+    }
     fprintf(stderr, "%d\t: %s - Thread starting: %s \n", __LINE__, __FUNCTION__, message);
-    fd = open(myfifo, O_WRONLY );//not sure if I need nonblock or not the first time I tried it it failed. then I tried nonblock, no audio
+    
+    fd = open(myfifo, O_WRONLY );//not sure if I need nonblock or not the first time I tried it it failed. then I tried nonblock, no audioa
+    if (fd == -1) {
+        fprintf(stderr, "%d\t: %s - file opening is failed...\n", __LINE__, __FUNCTION__);
+        return 0;
+    }
     fprintf(stderr, "%d\t: %s - BT data flowing...\n", __LINE__, __FUNCTION__);
 
     do { 
@@ -145,7 +152,7 @@ DoSBCwrite (
 
                     switch (bit_channel_mode) {
                         case 0x00:
-                        bit_blocks /= 2;
+                        bit_blocks /= 2; //revisit
                         tmp = blocks * bitpool;
                         break;
                         case 0x01:
@@ -158,6 +165,7 @@ DoSBCwrite (
                         tmp = blocks * bitpool + sub_bands;
                         break;
                         default:
+                        close(fd);
                         return 0;
                     }
 
@@ -193,8 +201,6 @@ DoSBCwrite (
                     }
 
                     if ((sbcFrameState == 2) && (x == bitpool)) {
-                        sbcFrameState = 3;
-
                         sbcFrameState = 4;
                         bytes2write=frame_length-2;///113 + 2 sig bytes
                         //write 0x9C plus header info
@@ -287,7 +293,8 @@ getChoice (
     fprintf(stderr, "\nEnter a choice...\n");
     if (scanf("%d", &mychoice)) {
     }
-        getchar();//suck up a newline?
+    if (getchar() != EOF) { 
+    }    //suck up a newline?
     return mychoice;
 }
 
@@ -302,7 +309,8 @@ getEncodedSBCFile (
     }*/
     if (fgets(sbcEncodedFile, sizeof(sbcEncodedFile), stdin)) {
     }
-        getchar();//suck up a newline?
+    if (getchar() != EOF) {
+    }    //suck up a newline?
     return strdup(sbcEncodedFile);
 }
 #endif
@@ -315,7 +323,18 @@ getLeUuidString (
     fprintf(stderr, "%d\t: %s - Enter the UUID for Le device...\n", __LINE__, __FUNCTION__);
     if (fgets(leUuidString,sizeof(leUuidString), stdin)) {
     }
-        getchar();//suck up a newline?
+
+    /* On DELIA-60950, Replacing scanf with fgets looking for '\n' at the end
+     * which causes strcmp failed on btrCore. Hence replacing the '\n' of the string as
+     * '\0' at the end.
+     */
+    size_t len = strlen(leUuidString);
+    if (len > 0 && leUuidString[len-1] == '\n') {
+        leUuidString[--len] = '\0';
+    }
+
+    if (getchar() != EOF) {
+    } //suck up a newline?
     return strdup(leUuidString);
 }
 
@@ -595,7 +614,8 @@ main (
         fprintf(stderr, "Enter a choice...\n");
         if(scanf("%d", &choice)) {
         }
-        getchar();//suck up a newline?
+        if(getchar() != EOF) {
+        }   //suck up a newline?
         switch (choice) {
         case 1:
             fprintf(stderr, "%d\t: %s - Adapter is %s\n", __LINE__, __FUNCTION__, lstBTRCoreAdapter.pcAdapterPath);
@@ -1137,7 +1157,9 @@ main (
 
                 if (leUuidString) {
                    char val[BTRCORE_MAX_STR_LEN] = "\0";
-                   BTRCore_PerformLEOp (lhBTRCore, devnum, leUuidString, aenBTRCoreLeOp, writeArg, val);
+                   if (enBTRCoreSuccess != BTRCore_PerformLEOp (lhBTRCore, devnum, leUuidString, aenBTRCoreLeOp, writeArg, val)) {
+                       fprintf(stderr, "%d\t: %s - Perform LE Op for device  %d Failed!!!\n", __LINE__, __FUNCTION__, devnum);
+                   }
                    free(leUuidString);
                    leUuidString = NULL;
                    if (aenBTRCoreLeOp == 1) {

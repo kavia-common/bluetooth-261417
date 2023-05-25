@@ -50,6 +50,8 @@
 #include <bleconfd/gatt.h>
 #include <btrCore_platform_spec.h>
 
+#include "safec_lib.h"
+
 #ifdef LIBSYSWRAPPER_BUILD
 #include "secure_wrapper.h"
 #endif
@@ -269,14 +271,14 @@ btrCore_BTMapServiceClasstoDevType (
         lenBtDevType = enBTDevAudioSink;
     }
     else if (0x80000u & aui32Class) {
-        if (enBTDCMicrophone && aui32Class) {
+        if (enBTDCMicrophone & aui32Class) {
             BTRCORELOG_DEBUG ("Its a enBTDevAudioSource : Capturing Service and Mic Device\n");
             lenBtDevType = enBTDevAudioSource;
         }
     }
     //Audio device but not a peripheral  (mouse, joystick, keyboards etc )
     else if ((0x200000u & aui32Class) && ((0x500u & aui32Class) != 0x500u ))  {
-        if (enBTDCMicrophone && aui32Class) {
+        if (enBTDCMicrophone & aui32Class) {
             BTRCORELOG_DEBUG ("Its a enBTDevAudioSource : Audio Class of Service and Mic Device\n");
             lenBtDevType = enBTDevAudioSource;
         }
@@ -2271,7 +2273,7 @@ BtrCore_BTGetPairedDeviceInfo (
 
     if ((pPairedDeviceInfo->numberOfDevices > 0) && (pstlhBtIfce->DevCount == 0)) {
         for (index = 0; index < num; index++) {
-            strncpy(pstlhBtIfce->DevPathInfo[pstlhBtIfce->DevCount],pPairedDeviceInfo->devicePath[index], BT_MAX_DEV_PATH_LEN);
+            strncpy(pstlhBtIfce->DevPathInfo[pstlhBtIfce->DevCount],pPairedDeviceInfo->devicePath[index], BT_MAX_DEV_PATH_LEN - 1);
             btrCore_BTDevSignalInit(pstlhBtIfce);
             pstlhBtIfce->DevCount++;
         }
@@ -2373,7 +2375,6 @@ BtrCore_BTPerformAdapterOp (
     case enBTAdpOpRemovePairedDev:
         strncpy(deviceOpString, "RemoveDevice", BT_MAX_STR_LEN/8 - 1);
         break;
-    case enBTAdpOpUnknown:
     default:
         rc = -1;
         break;
@@ -3060,31 +3061,31 @@ BtrCore_BTDevMediaControl (
 
     switch (aenBTMediaOper) {
     case enBTMediaCtrlPlay:
-        strcpy(mediaOper, "Play");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Play");
         break;
     case enBTMediaCtrlPause:
-        strcpy(mediaOper, "Pause");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Pause");
         break;
     case enBTMediaCtrlStop:
-        strcpy(mediaOper, "Stop");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Stop");
         break;
     case enBTMediaCtrlNext:
-        strcpy(mediaOper, "Next");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Next");
         break;
     case enBTMediaCtrlPrevious:
-        strcpy(mediaOper, "Previous");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Previous");
         break;
     case enBTMediaCtrlFastForward:
-        strcpy(mediaOper, "FastForward");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "FastForward");
         break;
     case enBTMediaCtrlRewind:
-        strcpy(mediaOper, "Rewind");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "Rewind");
         break;
     case enBTMediaCtrlVolumeUp:
-        strcpy(mediaOper, "VolumeUp");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "VolumeUp");
         break;
     case enBTMediaCtrlVolumeDown:
-        strcpy(mediaOper, "VolumeDown");
+        STRCPY_S(mediaOper, sizeof(mediaOper), "VolumeDown");
         break;
     case enBTMediaCtrlEqlzrOff:
         mediaProp = "Equalizer";
@@ -3456,7 +3457,7 @@ BtrCore_BTRegisterLeAdvertisement (
     bleAdvInfo.manufacturer.data.len = pstlhBtAdvInfo->ManfData.lenManfData;
     char const* plServiceUuid[BT_MAX_NUM_GATT_SERVICE+1] = {NULL};
     int i=0;
-    while((pstlhBtAdvInfo->ServiceUUID[i][0] != 0) && (i < BT_MAX_NUM_GATT_SERVICE)){
+    while((i < BT_MAX_NUM_GATT_SERVICE) && (pstlhBtAdvInfo->ServiceUUID[i][0] != 0)){
         plServiceUuid[i] = pstlhBtAdvInfo->ServiceUUID[i];
         BTRCORELOG_DEBUG("Adv/Beacon Service UUID: %s\n", pstlhBtAdvInfo->ServiceUUID[i]);
         i++;
@@ -3621,7 +3622,7 @@ BtrCore_BTRegisterLeGatt (
             gLstGattInfo.gattService[serviceIndex].listof_chars[index].name = lpstBTLeGattService->astBTRGattChar[index].charPath;
             gLstGattInfo.gattService[serviceIndex].listof_chars[index].uuid = lpstBTLeGattService->astBTRGattChar[index].charUuid;
             memcpy(gGattInfo[gattInfoIdx].path, lpstBTLeGattService->astBTRGattChar[index].charPath, BT_MAX_STR_LEN - 1);
-            memcpy(gGattInfo[gattInfoIdx].uuid, lpstBTLeGattService->astBTRGattChar[index].charUuid, BT_MAX_STR_LEN - 1);
+            memcpy(gGattInfo[gattInfoIdx].uuid, lpstBTLeGattService->astBTRGattChar[index].charUuid, BT_MAX_UUID_STR_LEN - 1);
             gattInfoIdx++;
             uint8_t nFlags = BtrCore_BTParseGattCharFlag(&gLstGattInfo.gattService[serviceIndex].listof_chars[index], lpstBTLeGattService->astBTRGattChar[index].charFlags);
             BtrCore_BTSetGattCharCb(&gLstGattInfo.gattService[serviceIndex].listof_chars[index], nFlags);
@@ -4421,6 +4422,7 @@ btrCore_bluezSignalDeviceChangedCb (
     }
     else {
         BTRCORELOG_INFO("Not able to parse the object path \n");
+        return;
     }
 
     i32OpRet = btrCore_BTGetDeviceInfo(pstlhBtIfce,pstBTDeviceInfo, path);
@@ -4636,7 +4638,7 @@ btrCore_bluezDeviceDisappearedCb (
     BTRCORELOG_INFO ("InterfacesRemoved : Interface %s\n",object ? object : NULL);
     BTRCORELOG_INFO ("Interface Name - %s\n",value->name);
 
-    if (g_strstr_len(object,-1,"player") || g_strstr_len(object,-1,"fd") || g_strstr_len(object,-1,"sep"))
+    if (!object || g_strstr_len(object,-1,"player") || g_strstr_len(object,-1,"fd") || g_strstr_len(object,-1,"sep"))
         return;
 
     /* Since the interface name was not received as a part of callback
@@ -4824,12 +4826,10 @@ btrCore_bluezDeviceDisappearedCb (
             BTRCORELOG_INFO ("SignalDisconnected for object : %s\n", object);
         }
 
-        if (object) {
-            enBTDeviceType  lenBTDevType = enBTDevUnknown;
-            if (pstlhBtIfce->fpcBDevStatusUpdate) {
-                btrCore_BTGetDevAddressFromDevPath(object, pstBTDeviceInfo->pcAddress);
-                if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, enBTDevStLost, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
-                }
+        enBTDeviceType  lenBTDevType = enBTDevUnknown;
+        if (pstlhBtIfce->fpcBDevStatusUpdate) {
+            btrCore_BTGetDevAddressFromDevPath(object, pstBTDeviceInfo->pcAddress);
+            if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, enBTDevStLost, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
             }
         }
 
@@ -4868,7 +4868,7 @@ btrCore_bluezDeviceAppearedCb (
 
     /* currently not handled for the objects with player/fd/sep. we will handle it in future
      * if necessary */
-    if (g_strstr_len(object,-1,"player") || g_strstr_len(object,-1,"fd") || g_strstr_len(object,-1,"sep"))
+    if (!object || g_strstr_len(object,-1,"player") || g_strstr_len(object,-1,"fd") || g_strstr_len(object,-1,"sep"))
         return;
 
     g_variant_iter_init(&i,value);
@@ -4899,26 +4899,24 @@ btrCore_bluezDeviceAppearedCb (
             }
 
             if (DevFound != TRUE) {
-                strncpy(pstlhBtIfce->DevPathInfo[pstlhBtIfce->DevCount], object, BT_MAX_DEV_PATH_LEN);
+                strncpy(pstlhBtIfce->DevPathInfo[pstlhBtIfce->DevCount], object, BT_MAX_DEV_PATH_LEN - 1);
                 btrCore_BTDevSignalInit(pstlhBtIfce);
             }
 
-            if (object) {
-                i32OpRet = btrCore_BTGetDeviceInfo(pstlhBtIfce,pstBTDeviceInfo,object);
-                pstlhBtIfce->DevCount++;
-                if (!i32OpRet) {
-                    enBTDeviceState lenBtDevState = enBTDevStUnknown;
-                    enBTDeviceType  lenBTDevType  = btrCore_BTMapDevClasstoDevType(pstBTDeviceInfo->ui32Class);
+            i32OpRet = btrCore_BTGetDeviceInfo(pstlhBtIfce,pstBTDeviceInfo,object);
+            pstlhBtIfce->DevCount++;
+            if (!i32OpRet) {
+                enBTDeviceState lenBtDevState = enBTDevStUnknown;
+                enBTDeviceType  lenBTDevType  = btrCore_BTMapDevClasstoDevType(pstBTDeviceInfo->ui32Class);
 
-                    if ((!pstBTDeviceInfo->bPaired && !pstBTDeviceInfo->bConnected) ||
-                            ((enBTDevUnknown == lenBTDevType) && (TRUE == pstBTDeviceInfo->bConnected)) ) {
-                        lenBtDevState = enBTDevStFound;
+                if ((!pstBTDeviceInfo->bPaired && !pstBTDeviceInfo->bConnected) ||
+                        ((enBTDevUnknown == lenBTDevType) && (TRUE == pstBTDeviceInfo->bConnected)) ) {
+                     lenBtDevState = enBTDevStFound;
 
-                        if (pstlhBtIfce->fpcBDevStatusUpdate) {
-                            if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {                                                     }
-
-                        }
-                    }
+                     if (pstlhBtIfce->fpcBDevStatusUpdate) {
+                         if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
+                         }
+                     }
                 }
             }
         }
@@ -5105,7 +5103,7 @@ btrCore_BTGattCharPropertyChangedCb (
     int i;
     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
     const char* pCharIface  = NULL;
-    unsigned int ui32DeviceIfceLen;
+    unsigned int ui32DeviceIfceLen = 0;
     int i32OpRet = -1;
     stBTDeviceInfo*  pstBTDeviceInfo    = NULL;
     stBtIfceHdl*     pstlhBtIfce = (stBtIfceHdl*)userdata;
@@ -5127,7 +5125,9 @@ btrCore_BTGattCharPropertyChangedCb (
         pCharIface = g_dbus_proxy_get_object_path((GDBusProxy *)proxy);
     }
 
-    ui32DeviceIfceLen = strstr(pCharIface, "/service") - pCharIface;
+    if(pCharIface != NULL) {
+       ui32DeviceIfceLen = strstr(pCharIface, "/service") - pCharIface;
+    }
 
     if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
         strncpy(apcDeviceIfce, pCharIface, ui32DeviceIfceLen);
@@ -5431,7 +5431,7 @@ btrCore_BTReqAutherizationCB (
 
     if (enBTDevAudioSource == lenBTDevType && yesNo)
     {
-        strcpy(pstBTDeviceInfo->pcDeviceCurrState, "connected");
+        strncpy(pstBTDeviceInfo->pcDeviceCurrState, "connected", BT_MAX_STR_LEN - 1);
 
         if (pstlhBtIfce->fpcBDevStatusUpdate)
         {

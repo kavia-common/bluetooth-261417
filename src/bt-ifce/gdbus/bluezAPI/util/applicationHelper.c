@@ -445,7 +445,6 @@ void bluezApplicationHelperRelease(BluezApplication *app)
 // sync way
 void bluezApplicationHelperUnregister(BluezApplication *ctx)
 {
-    int ret = -1;
     g_return_if_fail(ctx);
     g_return_if_fail(ctx->adapterPath);
     // g_assert(g_main_context_is_owner(ctx->expectedContext));
@@ -472,13 +471,11 @@ void bluezApplicationHelperUnregister(BluezApplication *ctx)
         }
         else
         {
-            ret = -2;
             g_warning("GATT unregistration at '%s' failed: %s", rootPath, error->message);
         }
     }
     else
     {
-        ret = -1;
         onApplicationUnregistered(ctx);
     }
 
@@ -491,7 +488,6 @@ void bluezApplicationHelperUnregister(BluezApplication *ctx)
                                                                             NULL,           /* cancellable */
                                                                             &error))
         {
-            ret = 0;
             g_message("Unregistered LE advertisement at '%s'", ctx->leAdvPath);
 
             g_object_unref(ctx->leAdvertisingManager);
@@ -503,18 +499,15 @@ void bluezApplicationHelperUnregister(BluezApplication *ctx)
         }
         else
         {
-            ret = -3;
             g_message("Notice: Failed to unregister LE advertisement at '%s': %s", ctx->leAdvPath, error->message);
         }
     }
     else
     {
-        ret = -1;
         onApplicationUnregistered(ctx);
         bluezApplicationHelperRelease(ctx);
     }
-    g_message("Return value in unregister is :%d", ret);
-    // return ret;
+    g_message("Exit bluezApplicationHelperUnregister .. \n");
 }
 #endif
 
