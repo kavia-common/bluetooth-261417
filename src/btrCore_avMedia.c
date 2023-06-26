@@ -58,8 +58,12 @@
 #ifndef MIN_BITPOOL
 #define MIN_BITPOOL SBC_MIN_BITPOOL
 #endif
+/* For TV platforms which is using bluez version 5.48 MAX_BITPOOL
+ * is defined as 64 but for platform which is using bluez version
+ * higher that 5.48 hard-coded MAX_BITPOOL below.
+ */
 #ifndef MAX_BITPOOL
-#define MAX_BITPOOL SBC_MAX_BITPOOL
+#define MAX_BITPOOL 53
 #endif
 
 //#define AAC_SUPPORTED
@@ -2816,10 +2820,10 @@ btrCore_AVMedia_TransportPathCb (
             else
                 lstBTMediaSbcConfig.min_bitpool = apBtMediaSBCCaps->min_bitpool;
 
-            if (apBtMediaSBCCaps->max_bitpool == MAX_BITPOOL)
+            if (apBtMediaSBCCaps->max_bitpool >= MAX_BITPOOL)
                 lstBTMediaSbcConfig.max_bitpool = (uint8_t) MIN(btrCore_AVMedia_GetA2DPDefaultBitpool(lstBTMediaSbcConfig.frequency, 
                                                                                                       lstBTMediaSbcConfig.channel_mode),
-                                                                                                      apBtMediaSBCCaps->max_bitpool);
+                                                                                                      MAX_BITPOOL);
             else
                 lstBTMediaSbcConfig.max_bitpool = apBtMediaSBCCaps->max_bitpool;
 
