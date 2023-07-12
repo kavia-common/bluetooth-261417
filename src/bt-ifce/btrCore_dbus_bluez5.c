@@ -1118,7 +1118,7 @@ btrCore_BTParseAdapter (
             }
             else if (strcmp (pcKey, "Pairable") == 0 && dbus_type == DBUS_TYPE_BOOLEAN) {
                 dbus_message_iter_get_basic(&dict_entry_value_iter, &apstBTAdapterInfo->bPairable);
-                BTRCORELOG_TRACE ("bPairable               = %d\n", apstBTAdapterInfo->bPairable);
+                BTRCORELOG_INFO ("bPairable               = %d\n", apstBTAdapterInfo->bPairable);
             }
             else if (strcmp (pcKey, "PairableTimeout") == 0 && dbus_type == DBUS_TYPE_UINT32) {
                 dbus_message_iter_get_basic(&dict_entry_value_iter, &apstBTAdapterInfo->ui32PairableTimeout);

@@ -3716,6 +3716,7 @@ BTRCore_PairDevice (
     enBTAdapterOp           pairingOp           = enBTAdpOpCreatePairedDev;
     unBTOpIfceProp          lunBtOpAdapProp;
     int                     ispairable = 1;
+    int                     PairableMode = 0;
     char                    lpcBtVersion[BTRCORE_STR_LEN] = {'\0'};
 
     if (!hBTRCore) {
@@ -3772,6 +3773,29 @@ BTRCore_PairDevice (
         }
         BTRCORELOG_DEBUG ("We will do a Async Pairing for the HID Devices\n");
         pairingOp = enBTAdpOpCreatePairedDevASync;
+        /* During pairing process, after unregistering the agent adapter pairable mode
+         * was set to true in dbus_bluez5. Adding the below check to avoid the cases
+         * when we try to pair before the pairable mode was changed.
+         */
+    } else if ((pstScannedDev->enDeviceType == enBTRCore_DC_Loudspeaker)     ||
+        (pstScannedDev->enDeviceType == enBTRCore_DC_WearableHeadset)        ||
+        (pstScannedDev->enDeviceType == enBTRCore_DC_Headphones)             ||
+        (pstScannedDev->enDeviceType == enBTRCore_DC_HIFIAudioDevice)) {
+        lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
+
+        if (BtrCore_BTGetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &PairableMode)) {
+             BTRCORELOG_ERROR ("Get Adapter Property enBTAdPropPairable - FAILED\n");
+             return enBTRCoreFailure;
+        }
+
+        if (PairableMode == 0) {
+            if (BtrCore_BTSetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &ispairable)) {
+                BTRCORELOG_ERROR ("Set Adapter Property enBTAdPropPairable - FAILED\n");
+                return enBTRCoreFailure;
+            } else {
+                BTRCORELOG_INFO ("Set Adapter Pairable Mode Success\n");
+            }
+        }
     }
 
     if (BtrCore_BTPerformAdapterOp( pstlhBTRCore->connHdl,
