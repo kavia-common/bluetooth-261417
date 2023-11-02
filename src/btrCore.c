@@ -3783,7 +3783,8 @@ BTRCore_PairDevice (
     } else if ((pstScannedDev->enDeviceType == enBTRCore_DC_Loudspeaker)     ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_WearableHeadset)        ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_Headphones)             ||
-        (pstScannedDev->enDeviceType == enBTRCore_DC_HIFIAudioDevice)) {
+        (pstScannedDev->enDeviceType == enBTRCore_DC_HIFIAudioDevice)        ||
+        (pstScannedDev->enDeviceType == enBTRCore_DC_PortableAudio)) {
         lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
 
         if (BtrCore_BTGetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &PairableMode)) {
